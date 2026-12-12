@@ -7,9 +7,13 @@ from pathlib import Path
 from fan_autoresearch.engine.design_space import (
     DesignSpaceError,
     baseline_point,
+    build_config,
     load_design_space,
+    mutate,
     parse_design_space,
+    validate_point,
 )
+from fan_autoresearch.config import parse_config
 
 CONFIGS = Path(__file__).resolve().parents[1] / "configs"
 SPACE_PATH = CONFIGS / "design_space_b0.json"
@@ -78,6 +82,64 @@ class TestDesignSpaceLoading(unittest.TestCase):
 
         for parameter in space.parameters:
             self.assertNotIn("baseline", vars(parameter))
+
+
+class TestMutationAndDerivedFields(unittest.TestCase):
+    def setUp(self):
+        self.space = load_design_space(SPACE_PATH)
+        self.baseline = baseline_point(self.space)
+
+    def test_mutate_returns_a_new_point_with_one_change(self):
+        changed = mutate(self.baseline, "airfoil.max_camber", 0.02)
+
+        self.assertIsNot(changed, self.baseline)
+        self.assertAlmostEqual(changed["airfoil.max_camber"], 0.02)
+        self.assertAlmostEqual(self.baseline["airfoil.max_camber"], 0.04)
+        for key in self.baseline:
+            if key != "airfoil.max_camber":
+                self.assertEqual(changed[key], self.baseline[key])
+
+    def test_validate_point_rejects_out_of_bounds_value(self):
+        point = mutate(self.baseline, "airfoil.max_camber", 0.01)
+
+        with self.assertRaises(DesignSpaceError):
+            validate_point(self.space, point)
+
+    def test_build_config_is_byte_identical_for_baseline_point(self):
+        built = build_config(self.space, self.baseline)
+        original = json.loads((CONFIGS / "baseline_b0.json").read_text(encoding="utf-8"))
+
+        self.assertEqual(built, original)
+
+    def test_airfoil_mutation_changes_label_but_not_stations(self):
+        point = mutate(self.baseline, "airfoil.max_camber", 0.02)
+
+        built = build_config(self.space, point)
+
+        self.assertAlmostEqual(built["airfoil"]["max_camber"], 0.02)
+        self.assertNotEqual(built["airfoil"]["designation"], "4412")
+        self.assertEqual(built["blade"]["stations"],
+            json.loads((CONFIGS / "baseline_b0.json").read_text(encoding="utf-8"))["blade"]["stations"])
+
+    def test_chord_mutation_recomputes_stations_and_keeps_label(self):
+        point = mutate(self.baseline, "blade.root_chord_mm", 7.0)
+
+        built = build_config(self.space, point)
+
+        self.assertEqual(built["airfoil"]["designation"], "4412")
+        self.assertEqual(built["blade"]["root_chord_mm"], 7.0)
+        self.assertAlmostEqual(built["blade"]["stations"][0]["chord_mm"], 7.0)
+        self.assertAlmostEqual(built["blade"]["stations"][2]["chord_mm"], 6.25)
+        self.assertEqual(built["blade"]["stations"][-1]["chord_mm"], 5.5)
+
+    def test_built_config_passes_existing_config_validation(self):
+        built = build_config(
+            self.space, mutate(self.baseline, "blade.tip_pitch_deg", 25.0)
+        )
+
+        config = parse_config(built)
+        self.assertEqual(config.name, "B0")
+        self.assertEqual(config.blade.tip_pitch_deg, 25.0)
 
 
 class TestDesignSpaceValidation(unittest.TestCase):

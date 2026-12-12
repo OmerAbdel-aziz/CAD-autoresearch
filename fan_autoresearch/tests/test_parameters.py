@@ -130,10 +130,15 @@ class TestValidationFailures(unittest.TestCase):
         data["blade"]["stations"][2]["chord_mm"] = 8.0
         self.assert_invalid(data, "linear interpolation")
 
-    def test_designation_mismatch(self):
+    def test_designation_is_a_non_authoritative_label(self):
         data = baseline_data()
         data["airfoil"]["max_camber"] = 0.05
-        self.assert_invalid(data, "does not match NACA 4412")
+        data["airfoil"]["designation"] = "m5.00-p40.0-t12.00"
+
+        config = parse_config(data)
+
+        self.assertEqual(config.airfoil.designation, "m5.00-p40.0-t12.00")
+        self.assertAlmostEqual(config.airfoil.max_camber, 0.05)
 
     def test_minimum_thickness(self):
         data = baseline_data()

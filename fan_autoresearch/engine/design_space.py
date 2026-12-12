@@ -13,6 +13,8 @@ import math
 from pathlib import Path
 from typing import Any, Mapping
 
+from ..config import linear_interpolate
+
 
 class DesignSpaceError(ValueError):
     """Raised when a design space is missing or inconsistent."""
@@ -170,6 +172,102 @@ def baseline_point(space: DesignSpace) -> dict[str, float]:
 
     data = json.loads(space.baseline_config.read_text(encoding="utf-8"))
     return {parameter.id: _get_path(data, parameter.path) for parameter in space.parameters}
+
+
+def mutate(
+    point: Mapping[str, float], path: str, value: float
+) -> dict[str, float]:
+    """Return a copy of ``point`` with one authoritative value changed."""
+
+    if path not in point:
+        raise DesignSpaceError([f"mutate: unknown parameter path '{path}'"])
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        raise DesignSpaceError([f"mutate: value for '{path}' must be a finite number"])
+    updated = dict(point)
+    updated[path] = float(value)
+    return updated
+
+
+def validate_point(space: DesignSpace, point: Mapping[str, float]) -> None:
+    """Check that a design point has exactly the expected bounded values."""
+
+    errors: list[str] = []
+    expected = {parameter.id for parameter in space.parameters}
+    if set(point) != expected:
+        errors.append(
+            f"design point keys {sorted(point)} do not match parameters {sorted(expected)}"
+        )
+    for parameter in space.parameters:
+        if parameter.id not in point:
+            continue
+        value = point[parameter.id]
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+            errors.append(f"{parameter.id}: value must be a finite number")
+        elif not parameter.min <= value <= parameter.max:
+            errors.append(
+                f"{parameter.id}: {value} is outside bounds "
+                f"[{parameter.min}, {parameter.max}]"
+            )
+    if errors:
+        raise DesignSpaceError(errors)
+
+
+def derive_designation(space: DesignSpace, point: Mapping[str, float]) -> str:
+    """Return the legacy label for B0, or a continuous-parameter label."""
+
+    baseline = baseline_point(space)
+    airfoil_keys = (
+        "airfoil.max_camber",
+        "airfoil.camber_position",
+        "airfoil.max_thickness",
+    )
+    if all(abs(point[key] - baseline[key]) <= 1e-12 for key in airfoil_keys):
+        data = json.loads(space.baseline_config.read_text(encoding="utf-8"))
+        return data["airfoil"]["designation"]
+    camber = point["airfoil.max_camber"] * 100.0
+    position = point["airfoil.camber_position"] * 100.0
+    thickness = point["airfoil.max_thickness"] * 100.0
+    return f"m{camber:.2f}-p{position:.2f}-t{thickness:.2f}"
+
+
+def build_config(space: DesignSpace, point: Mapping[str, float]) -> dict[str, Any]:
+    """Build a full validated fan configuration from an authoritative point."""
+
+    validate_point(space, point)
+    data = json.loads(space.baseline_config.read_text(encoding="utf-8"))
+    for parameter in space.parameters:
+        _set_path(data, parameter.path, point[parameter.id])
+
+    data["airfoil"]["designation"] = derive_designation(space, point)
+
+    blade = data["blade"]
+    root_radius = blade["root_radius_mm"]
+    tip_radius = blade["tip_radius_mm"]
+    root_chord = blade["root_chord_mm"]
+    tip_chord = blade["tip_chord_mm"]
+    root_pitch = blade["root_pitch_deg"]
+    tip_pitch = blade["tip_pitch_deg"]
+    blade["stations"] = [
+        {
+            "fraction": fraction,
+            "radius_mm": linear_interpolate(root_radius, tip_radius, fraction),
+            "chord_mm": linear_interpolate(root_chord, tip_chord, fraction),
+            "pitch_deg": linear_interpolate(root_pitch, tip_pitch, fraction),
+        }
+        for fraction in blade["station_fractions"]
+    ]
+
+    data["rotor"]["diameter_mm"] = 2.0 * tip_radius
+    data["rotor"]["hub_diameter_mm"] = 2.0 * root_radius
+    return data
+
+
+def _set_path(data: dict[str, Any], dotted: str, value: Any) -> None:
+    *parents, final = dotted.split(".")
+    target: Any = data
+    for part in parents:
+        target = target[part]
+    target[final] = value
 
 
 def _get_path(data: Mapping[str, Any], dotted: str) -> Any:

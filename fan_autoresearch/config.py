@@ -348,24 +348,10 @@ def parse_config(data: Any) -> FanConfig:
                 f"({len(stations_raw)} != {len(station_fractions_raw)})"
             )
 
-    # Designation must agree with the explicit airfoil parameters.
-    if designation is not None:
-        if len(designation) != 4 or not designation.isdigit():
-            errors.append("airfoil.designation: must be four digits, e.g. '4412'")
-        else:
-            m = int(designation[0]) / 100.0
-            p = int(designation[1]) / 10.0
-            t = int(designation[2:]) / 100.0
-            for label, actual, declared in (
-                ("max_camber", m, max_camber),
-                ("camber_position", p, camber_position),
-                ("max_thickness", t, max_thickness),
-            ):
-                if declared is not None and not _close(actual, declared, 1e-9):
-                    errors.append(
-                        f"airfoil.{label}: {declared} does not match NACA {designation} "
-                        f"value {actual}"
-                    )
+    # `designation` is a non-authoritative derived label (M2). Geometry is
+    # generated from the explicit continuous parameters, so labels such as
+    # "m4.50-p42.0-t13.00" are valid alongside the legacy "4412" label.
+    # Only the non-empty string requirement above applies.
 
     if errors:
         raise ConfigError(errors)
