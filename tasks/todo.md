@@ -1,55 +1,34 @@
-# Milestone 2 Task List
+# Milestone 3 Task List
 
-Status: ready for human review. Source: `tasks/plan.md`,
-`spec/SPEC-fan-autoresearch-M2.md` (approved).
+Status: ready for implementation. Source: `tasks/plan.md`,
+`spec/SPEC-fan-autoresearch-M3.md` (approved).
 
-## Phase 1 — Design space and mutation
+## Phase 1 — Pure aero foundation
 
-- [x] Task 1: Design-space schema and loader (`configs/design_space_b0.json`, `engine/design_space.py`)
-- [x] Task 2: Airfoil generation from explicit parameters (`cad/airfoil.py`, `cad/blade.py`)
-- [x] Task 3: Config label semantics and mutation API (`config.py`, `engine/design_space.py`)
+- [ ] Task 1: Aero conditions module and config (`aero/conditions.py`, `configs/aero_b0.json`)
+- [ ] Task 2: Station coordinate writer (`aero/coordinates.py`, `scripts/run_aero.py`)
 
-### Checkpoint A — Pure foundation
-- [x] Pure tests pass without FreeCAD
-- [x] `generate_baseline.py --dry-run` succeeds
-- [x] B0 hash unchanged (`sha256:4b784399…`)
+### Checkpoint A
+- [ ] Pure tests pass without XFOIL
+- [ ] `run_aero.py --dry-run` emits deterministic values
 
-## Phase 2 — Store and evaluator
+## Phase 2 — Evaluator and environment
 
-- [x] Task 4: Store schema and atomic records (`engine/store.py`)
-- [x] Task 5: Query, resume, and idempotency (`engine/store.py`)
-- [x] Task 6: Evaluator protocol and geometry adapter (`engine/evaluator.py`)
+- [ ] Task 3: XFOIL adapter with fake runner (`aero/xfoil_adapter.py`)
+- [ ] Task 4: Provision `fan-aero` and real XFOIL smoke test
+- [ ] Task 5: Runner `--evaluator` flag (`scripts/run_campaign.py`, `engine/campaign.py`)
 
-### Checkpoint B — Store + evaluator
-- [x] Record/index/resume tests pass headlessly
-- [x] Fake evaluator satisfies the contract
+### Checkpoint B
+- [ ] Aero evaluator runs on a real campaign candidate
+- [ ] M2 store schema unchanged
 
-## Phase 3 — Campaign runner
+## Phase 3 — Validation and gate
 
-- [x] Task 7: OFAT enumeration and dry-run CLI (`engine/campaign.py`, `scripts/run_campaign.py`)
-- [x] Task 8: `generate_design()` without changing B0 (`cad/generator.py`)
-- [x] Task 9: Campaign execution, failures, and report (`engine/campaign.py`, `scripts/run_campaign.py`)
+- [ ] Task 6: Validation cases and report (`aero/validation.py`)
+- [ ] Task 7: Full verification, gate G3 evidence, documentation
 
-### Checkpoint D — Headless campaign
-- [x] 15-experiment campaign completes with failures preserved
-- [x] Rerun is idempotent; resume works
-- [x] B0 regression 45/45
-
-## Phase 4 — Dashboard prototype
-
-- [x] Task 10: FastAPI bridge to runner/store (`dashboard/server.py`, `scripts/serve_dashboard.py`)
-- [x] Task 11: Minimal UI (`dashboard/static/index.html`, `dashboard/static/app.js`)
-
-### Checkpoint E — Dashboard prototype
-- [x] Prototype launches a campaign and displays artifacts/process
-- [x] No DB/auth/deployment/production-dashboard features
-
-## Phase 5 — Verify and gate
-
-- [x] Task 12: Full verification and gate evidence (docs + report)
-
-### Gate G2
-- [x] Full FreeCAD suite passes; pure suite skips honestly
-- [x] Campaign report complete; determinism verified
-- [x] No LLM/CFD/acoustics/database/production-dashboard code
-- [ ] Human review before M3
+### Gate G3
+- [ ] Full suite passes; B0/M2 regressions green
+- [ ] Limitations and no-fan-claim verified
+- [ ] Push to origin after verification
+- [ ] Human review before M4
