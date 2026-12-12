@@ -1,60 +1,55 @@
-# Milestone 1 Task List
+# Milestone 2 Task List
 
-Status: complete — M1 closed 2026-12-12. All tasks and checkpoints verified.
+Status: ready for human review. Source: `tasks/plan.md`,
+`spec/SPEC-fan-autoresearch-M2.md` (approved).
 
-## Phase 0 — Assessment and planning
+## Phase 1 — Design space and mutation
 
-- [x] Inspect repository, git status, Python, FreeCAD, WSL/display.
-- [x] Identify existing ML entry point and preservation constraints.
-- [x] Write spec and implementation plan.
-- [x] Human approval of spec/plan and FreeCAD install route.
+- [ ] Task 1: Design-space schema and loader (`configs/design_space_b0.json`, `engine/design_space.py`)
+- [ ] Task 2: Airfoil generation from explicit parameters (`cad/airfoil.py`, `cad/blade.py`)
+- [ ] Task 3: Config label semantics and mutation API (`config.py`, `engine/design_space.py`)
 
-## Phase 1 — Pure foundation
+### Checkpoint A — Pure foundation
+- [ ] Pure tests pass without FreeCAD
+- [ ] `generate_baseline.py --dry-run` succeeds
+- [ ] B0 hash unchanged (`sha256:4b784399…`)
 
-- [x] Environment check script.
-- [x] B0 JSON + parameter validation.
-- [x] NACA 4-digit airfoil generator.
-- [x] Radial station interpolation + blade section transforms.
-- [x] Pure unit tests green.
+## Phase 2 — Store and evaluator
 
-### Checkpoint A
-- [x] `pytest` pure tests pass without FreeCAD.
-- [x] `generate_baseline.py --dry-run` succeeds.
-- [x] Human review.
+- [ ] Task 4: Store schema and atomic records (`engine/store.py`)
+- [ ] Task 5: Query, resume, and idempotency (`engine/store.py`)
+- [ ] Task 6: Evaluator protocol and geometry adapter (`engine/evaluator.py`)
 
-## Phase 2 — FreeCAD geometry
+### Checkpoint B — Store + evaluator
+- [ ] Record/index/resume tests pass headlessly
+- [ ] Fake evaluator satisfies the contract
 
-- [x] Install/verify FreeCAD in isolated `fan-cad` env.
-- [x] Blade loft solid.
-- [x] Hub + five-blade rotor fusion.
-- [x] Housing solid.
-- [x] Integration tests for solids.
+## Phase 3 — Campaign runner
 
-### Checkpoint B
-- [x] Blade/rotor/housing valid.
-- [x] Rotor is one connected solid.
-- [x] Actual clearance measured.
-- [x] No rotor/housing interference.
+- [ ] Task 7: OFAT enumeration and dry-run CLI (`engine/campaign.py`, `scripts/run_campaign.py`)
+- [ ] Task 8: `generate_design()` without changing B0 (`cad/generator.py`)
+- [ ] Task 9: Campaign execution, failures, and report (`engine/campaign.py`, `scripts/run_campaign.py`)
 
-## Phase 3 — Validation and exports
+### Checkpoint D — Headless campaign
+- [ ] 15-experiment campaign completes with failures preserved
+- [ ] Rerun is idempotent; resume works
+- [ ] B0 regression 45/45
 
-- [x] Geometry validator.
-- [x] Clearance validator.
-- [x] Validation report schema.
-- [x] FCStd/STEP/STL exports.
-- [x] Preview PNG from tessellation.
-- [x] Experiment record.
-- [x] End-to-end B0 run.
+## Phase 4 — Dashboard prototype
 
-### Checkpoint C
-- [x] All exports exist and are readable.
-- [x] Validation passes.
-- [x] Geometry hash reproducible.
+- [ ] Task 10: FastAPI bridge to runner/store (`dashboard/server.py`, `scripts/serve_dashboard.py`)
+- [ ] Task 11: Minimal UI (`dashboard/static/index.html`, `dashboard/static/app.js`)
 
-## Phase 4 — Documentation and review
+### Checkpoint E — Dashboard prototype
+- [ ] Prototype launches a campaign and displays artifacts/process
+- [ ] No DB/auth/deployment/production-dashboard features
 
-- [x] `fan_autoresearch/README.md`.
-- [x] Append pointer to root README.
-- [x] Full test run.
-- [x] Artifact inspection.
-- [x] Final report with limitations.
+## Phase 5 — Verify and gate
+
+- [ ] Task 12: Full verification and gate evidence (docs + report)
+
+### Gate G2
+- [ ] Full FreeCAD suite passes; pure suite skips honestly
+- [ ] Campaign report complete; determinism verified
+- [ ] No LLM/CFD/acoustics/database/production-dashboard code
+- [ ] Human review before M3

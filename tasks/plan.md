@@ -1,180 +1,276 @@
-# Implementation Plan: Fan Autoresearch CAD Foundation (Milestone 1)
+# Implementation Plan: Deterministic Experiment Engine (Milestone 2)
 
-Source spec: `spec/SPEC-fan-autoresearch-M1.md`
-Status: complete — M1 closed 2026-12-12 (75/75 tests with FreeCAD; 45/45 validation checks).
+Source spec: `spec/SPEC-fan-autoresearch-M2.md` (approved 2026-12-12)
+Project plan: `tasks/PROJECT_PLAN.md`
+Archived M1 plan: `tasks/plan-M1.md`
+Status: ready for human review
 
 ## Overview
 
-Add a self-contained `fan_autoresearch/` package that turns the B0 JSON
-configuration into validated NACA 4412 sections, a five-blade rotor with hub, a
-simplified square housing, FreeCAD geometry validation, and reproducible CAD
-exports. The existing notebook and README stay untouched except for an appended
-pointer to the new module.
+Build M2 as five vertical slices: `design-space` → `experiment-store` →
+`evaluator-contract` → `campaign-runner` → `dashboard-prototype`. Every slice
+leaves the package runnable and testable. No LLM, CFD, acoustics, database, or
+production dashboard. `fan_autoresearch` remains the main/root project; the
+earlier classifier is preserved and never used to score geometry.
 
 ## Architecture decisions
 
-- **Separate package, zero changes to the ML path.** The notebook remains the
-  project entry point for classification. CAD code imports only its own package.
-- **Pure geometry first, FreeCAD second.** NACA math and blade transforms are
-  plain Python; FreeCAD is only imported inside CAD construction/validation
-  functions. This makes most tests runnable without a CAD engine.
-- **JSON is the only parameter source.** A dataclass loader validates required
-  fields, types, ranges, dimensional consistency, station interpolation, and
-  blade-count/spacing constraints. No baseline constants in CAD code.
-- **Single connected rotor.** Hub cylinder plus five lofted blades, with a
-  1.5 mm internal root embed to guarantee volumetric overlap. Validate one
-  solid after fusion; fail loudly if fusion yields a compound.
-- **Actual measurements, not JSON trust.** Validation reads shape vertices,
-  cylindrical faces, volumes, and boolean common volumes from FreeCAD.
-- **Isolated CAD runtime.** A conda-forge environment (`fan-cad`) supplies
-  FreeCAD, pytest, numpy, and matplotlib. The notebook environment is not
-  modified.
-- **Preview from tessellation.** Render the actual FreeCAD tessellation with
-  matplotlib (Agg backend) rather than claiming a screenshot. The preview is
-  generated from the same shapes that are exported.
-- **Artifact preservation.** Generation refuses to overwrite a non-empty B0
-  export unless the caller explicitly requests an archive-and-regenerate.
+- **Authoritative vs derived:** the seven design-space parameters are
+  authoritative; `designation` is a label and `blade.stations` is recomputed by
+  interpolation. Geometry is built from explicit continuous airfoil values.
+- **B0 is frozen:** `configs/baseline_b0.json`, its artifact paths, its 45/45
+  checks, and its geometry hash (`sha256:4b784399…`) must not change.
+- **Evaluator independence:** the campaign runner calls an `Evaluator` protocol;
+  `GeometryEvaluator` adapts the existing validation report. M3/M4 can add
+  evaluators without changing the runner.
+- **File-based store:** JSON records plus `index.json`, atomic writes,
+  deterministic IDs, resume by skipping completed/failed experiments, archive
+  on `--force`. Never delete a failure.
+- **Valid/invalid only:** no proxy score, no "best" candidate in M2.
+- **Headless first:** runner and store are a Python API; the FastAPI prototype
+  is a thin client of that API. No DB, auth, or deployment.
+- **Dependencies:** FastAPI + uvicorn (approved), httpx for tests; installed in
+  the isolated `fan-cad` env only, never in the notebook environment.
+
+## Dependency graph
+
+```
+design-space (Tasks 1–3)
+       │
+       ├──► experiment-store (Tasks 4–5) ──┐
+       │                                    │
+       └──► evaluator-contract (Task 6) ──┤
+                                          ▼
+                              campaign-runner (Tasks 7–9)
+                                          │
+                                          ▼
+                              dashboard-prototype (Tasks 10–11)
+                                          │
+                                          ▼
+                              verify + G2 review (Task 12)
+```
+
+`generate_baseline()` stays stable; `generate_design()` (Task 8) is the new
+generalized entry point used by the runner.
 
 ## Task list
 
-### Phase 0: Assessment and planning artifacts
+### Phase 1: Design space and mutation
 
-- [x] Task 0: Record repository assessment, spec, plan, and todo list.
-  - Acceptance: Existing files unchanged; spec and plan committed to the
-    working tree only (no git commit).
-  - Verify: `git status` shows only new `spec/` and `tasks/` files.
-  - Files: `spec/SPEC-fan-autoresearch-M1.md`, `tasks/plan.md`,
-    `tasks/todo.md`.
+**Task 1: Design-space schema and loader** (S, no dependencies)
 
-### Phase 1: Environment and pure-Python foundation
+- Description: add `configs/design_space_b0.json` and `engine/design_space.py`
+  with loader/validation. Bounds only; baseline values read from B0.
+- Acceptance:
+  - Exactly seven parameters with bounds matching `PROJECT_MASTER.md` §3.
+  - Baseline values are read from `baseline_b0.json`, not duplicated; invalid
+    schema/bounds raise `DesignSpaceError` with field paths.
+  - Pure tests cover valid and invalid design-space files.
+- Verification: `python3 -m pytest fan_autoresearch/tests/test_design_space.py -v`
+- Files: `configs/design_space_b0.json`, `engine/design_space.py`,
+  `tests/test_design_space.py`.
 
-- [x] Task 1: Implement `check_environment.py` and `freecad_runtime.py`.
-  - Acceptance: Reports WSL, distro, Python, FreeCAD binaries, module import,
-    WSLg/display, and recommended install command; works without FreeCAD.
-  - Verify: `python3 .../check_environment.py` and `--json`.
-  - Files: `fan_autoresearch/scripts/check_environment.py`,
-    `fan_autoresearch/cad/freecad_runtime.py`.
+**Task 2: Airfoil generation from explicit parameters** (M, no dependencies)
 
-- [x] Task 2: Implement B0 JSON + parameter loader/validator.
-  - Acceptance: Required fields, finite numeric ranges, blade count, frame/duct/
-    rotor/hub consistency, station interpolation, tip clearance, and minimum
-    thickness are checked; invalid configs raise `ConfigError` with field paths.
-  - Verify: `test_parameters.py`.
-  - Files: `fan_autoresearch/config.py`,
-    `fan_autoresearch/configs/baseline_b0.json`,
-    `fan_autoresearch/tests/test_parameters.py`.
+- Description: add an airfoil builder taking `max_camber`, `camber_position`,
+  `max_thickness`; make `blade.py` pass the explicit config values instead of
+  `designation`.
+- Acceptance:
+  - B0 airfoil geometry is unchanged; B0 geometry hash remains
+    `sha256:4b784399…`.
+  - Continuous non-integer parameters produce correct camber/thickness.
+  - `designation` no longer affects geometry.
+- Verification: `python3 -m pytest fan_autoresearch/tests/test_airfoil.py
+  fan_autoresearch/tests/test_geometry.py -v` plus dry-run hash check.
+- Files: `cad/airfoil.py`, `cad/blade.py`, `tests/test_airfoil.py`,
+  `tests/test_geometry.py`.
 
-- [x] Task 3: Implement NACA 4-digit airfoil generator.
-  - Acceptance: NACA 4412, symmetric 0012, LE/TE behavior, closed TE, cosine
-    spacing, chord scaling, deterministic duplicate-free outline.
-  - Verify: `test_airfoil.py`.
-  - Files: `fan_autoresearch/cad/airfoil.py`,
-    `fan_autoresearch/tests/test_airfoil.py`.
+**Task 3: Config label semantics and mutation API** (M, depends on 1–2)
 
-- [x] Task 4: Implement radial stations and blade section transforms.
-  - Acceptance: Five stations interpolate exactly; every section point has
-    constant radius; pitch mapping matches the documented basis; five blades
-    are spaced 72°; section point counts/order are identical.
-  - Verify: `test_geometry.py` (pure tests).
-  - Files: `fan_autoresearch/cad/blade.py`,
-    `fan_autoresearch/tests/test_geometry.py`.
+- Description: `parse_config()` accepts derived labels (B0 keeps `"4412"`);
+  implement `mutate(point, path, value)` and `build_config(point)` with
+  deterministic derived-field recomputation.
+- Acceptance:
+  - B0 config parses unchanged and hash is stable; old designation-mismatch
+    test is replaced by label-semantics tests.
+  - Mutating one parameter changes only that field plus derived stations/label.
+  - Invalid generated configs raise `ConfigError` before CAD.
+- Verification: `python3 -m pytest fan_autoresearch/tests/test_parameters.py
+  fan_autoresearch/tests/test_design_space.py -v`
+- Files: `config.py`, `engine/design_space.py`, `tests/test_parameters.py`.
 
 ### Checkpoint A: Pure foundation
 
-- [x] `pytest` pure tests pass without FreeCAD.
-- [x] `generate_baseline.py --dry-run` prints deterministic station/profile
-  summaries and exits 0.
-- [x] Review with human before CAD construction.
+- [ ] Pure tests pass without FreeCAD.
+- [ ] `generate_baseline.py --dry-run` succeeds with B0 values.
+- [ ] B0 hash unchanged; no test edits hide a regression.
 
-### Phase 2: FreeCAD construction
+### Phase 2: Experiment store and evaluator
 
-- [x] Task 5: Build blade solid via robust loft with failure diagnostics.
-  - Acceptance: One valid solid per blade; consistent section orientation;
-    loft failure names the station; fallback strategy documented.
-  - Verify: integration test builds a blade and checks `isValid()`, volume > 0.
-  - Files: `fan_autoresearch/cad/blade.py`, integration tests.
+**Task 4: Store schema and atomic records** (S, no dependencies)
 
-- [x] Task 6: Build hub + fuse five blades into one rotor.
-  - Acceptance: Five identical blades; one connected valid solid; rotor axis
-    +Z; volume and max radius measured.
-  - Verify: integration test.
-  - Files: `fan_autoresearch/cad/rotor.py`, integration tests.
+- Description: `engine/store.py` with experiment record schema version 2.0,
+  atomic writes, and `index.json`.
+- Acceptance:
+  - All spec fields recorded; B0 record untouched; writes are atomic.
+  - Tests verify record round-trip and cleanup of temp files on failure.
+- Verification: `python3 -m pytest fan_autoresearch/tests/test_store.py -v`
+- Files: `engine/store.py`, `tests/test_store.py`.
 
-- [x] Task 7: Build simplified housing.
-  - Acceptance: 40 x 40 x 10 mm box minus 38 mm through-hole; one valid solid;
-    duct radius measured from cylindrical face.
-  - Verify: integration test.
-  - Files: `fan_autoresearch/cad/housing.py`, integration tests.
+**Task 5: Query, resume, and idempotency** (S, depends on 4)
 
-### Checkpoint B: FreeCAD geometry
+- Description: `query(status=...)`, `resume(campaign_id)`, deterministic IDs,
+  and UTC-stamped archive on `--force`.
+- Acceptance:
+  - Rerun skips completed/failed experiments; no duplicate records.
+  - `resume` produces identical decisions and hashes; `--force` archives, never
+    deletes.
+- Verification: `python3 -m pytest fan_autoresearch/tests/test_store.py -v`
+- Files: `engine/store.py`, `tests/test_store.py`.
 
-- [x] Blade/rotor/housing solids are valid.
-- [x] Rotor is one connected solid; housing is one solid.
-- [x] Actual max radius/duct radius/clearance are measured.
-- [x] No rotor/housing interference.
+**Task 6: Evaluator protocol and geometry adapter** (S, no dependencies)
 
-### Phase 3: Validation and exports
+- Description: `engine/evaluator.py` with `Evaluator`, `EvaluationResult`, and
+  `GeometryEvaluator` adapting `validation.json`.
+- Acceptance:
+  - Fake evaluator and `GeometryEvaluator` both satisfy the protocol.
+  - Status, measurements, limitations, provenance, and failure reason map
+    correctly from the validation report.
+- Verification: `python3 -m pytest fan_autoresearch/tests/test_evaluator.py -v`
+- Files: `engine/evaluator.py`, `tests/test_evaluator.py`.
 
-- [x] Task 8: Implement geometry and clearance validators + report schema.
-  - Acceptance: Config, solid, bbox, volume, thickness, clearance, interference
-    checks produce structured pass/fail entries with measured values.
-  - Verify: integration test on B0.
-  - Files: `fan_autoresearch/evaluation/*.py`.
+### Checkpoint B: Store + evaluator
 
-- [x] Task 9: Implement generator orchestration and exports.
-  - Acceptance: FCStd, STEP (assembly + separate), STL, validation.json,
-    preview.png, experiment record; every file verified readable/non-empty.
-  - Verify: integration test and `validate_baseline.py`.
-  - Files: `fan_autoresearch/cad/generator.py`,
-    `fan_autoresearch/scripts/generate_baseline.py`,
-    `fan_autoresearch/scripts/validate_baseline.py`,
-    `fan_autoresearch/evaluation/report.py`.
+- [ ] Record/index/resume tests pass headlessly.
+- [ ] Contract tests pass with a fake evaluator; M3 can implement it later.
 
-- [x] Task 10: Add experiment metadata foundation.
-  - Acceptance: `experiments/B0/experiment.json` has experiment id, parent,
-    hypothesis, parameters, generator version, geometry hash, solver config,
-    validation status, metrics, decision, failure reason.
-  - Verify: integration test reads and asserts fields.
-  - Files: `fan_autoresearch/experiments/B0/experiment.json`,
-    `fan_autoresearch/evaluation/report.py`.
+### Phase 3: Campaign runner
 
-### Checkpoint C: End-to-end B0
+**Task 7: OFAT enumeration and dry-run CLI** (M, depends on 1 and 3)
 
-- [x] All required exports exist and are readable.
-- [x] Validation report passes.
-- [x] Preview renders actual geometry.
-- [x] Reproducible second run produces the same geometry hash.
+- Description: `engine/campaign.py` enumerator and `scripts/run_campaign.py
+  --dry-run`.
+- Acceptance:
+  - Exactly 15 candidates; sorted parameter IDs; low before high; generated
+    hypothesis text is deterministic.
+  - Dry run emits configs, hashes, and config-level validity with no FreeCAD.
+- Verification: `python3 fan_autoresearch/scripts/run_campaign.py --dry-run`
+  and `python3 -m pytest fan_autoresearch/tests/test_campaign.py -v`
+- Files: `engine/campaign.py`, `scripts/run_campaign.py`,
+  `tests/test_campaign.py`.
 
-### Phase 4: Documentation and review
+**Task 8: `generate_design()` without changing B0** (M, depends on 3)
 
-- [x] Task 11: Write `fan_autoresearch/README.md` and append a short pointer to
-  the existing root README.
-  - Acceptance: WSL/conda install, generation, validation, test commands,
-    assumptions, limitations, and export locations documented.
-  - Verify: Follow the documented commands from a clean shell.
-  - Files: `fan_autoresearch/README.md`, `README.md` (append only).
+- Description: add `generate_design(config, output_dir, experiments_dir, ...)`;
+  keep `generate_baseline()` as a thin B0 wrapper.
+- Acceptance:
+  - B0 artifacts keep their paths; 45/45 checks; hash unchanged.
+  - `generate_design` emits the same artifact set into caller-provided dirs.
+- Verification: full FreeCAD integration test for B0 and
+  `validate_baseline.py --report fan_autoresearch/exports/B0/validation.json`.
+- Files: `cad/generator.py`, `tests/test_integration_freecad.py`.
 
-- [x] Task 12: Review, run full test suite, inspect exports, report limitations.
-  - Acceptance: No hidden failures; skipped FreeCAD tests are labeled
-    unavailable; final report includes measured values and honest gaps.
-  - Verify: `pytest -v`, file inspection, `git diff --stat`.
+**Task 9: Campaign execution, failures, and report** (M, depends on 5, 6, 7, 8)
+
+- Description: runner calls `generate_design` + evaluator, records all failure
+  classes, and writes the campaign report.
+- Acceptance:
+  - Full 15-experiment campaign completes; invalid candidates preserved; only
+    valid/invalid decisions.
+  - Interrupted campaign resumes; rerun is idempotent; report explicitly says
+    no aerodynamic or acoustic ranking was performed.
+- Verification: 3-candidate FreeCAD integration test plus one full campaign run
+  as a verification artifact.
+- Files: `engine/campaign.py`, `scripts/run_campaign.py`,
+  `tests/test_campaign.py`.
+
+### Checkpoint D: Headless campaign
+
+- [ ] A complete 15-experiment campaign runs and reports honestly.
+- [ ] Invalid geometry is never promoted; failures remain in the store.
+- [ ] B0 regression still 45/45.
+
+### Phase 4: Dashboard prototype
+
+**Task 10: FastAPI bridge to runner/store** (M, depends on 5 and 9)
+
+- Description: `dashboard/server.py` FastAPI app with read endpoints and a run
+  endpoint that calls the runner API; `scripts/serve_dashboard.py` launcher.
+- Acceptance:
+  - Endpoints list campaigns/experiments and expose artifact paths.
+  - Run endpoint starts a campaign in a background task; no DB/auth/deployment.
+  - FastAPI TestClient tests pass (httpx in the CAD env).
+- Verification: `python3 -m pytest fan_autoresearch/tests/test_dashboard.py -v`
+- Files: `dashboard/__init__.py`, `dashboard/server.py`,
+  `scripts/serve_dashboard.py`, `tests/test_dashboard.py`.
+
+**Task 11: Minimal UI** (S, depends on 10)
+
+- Description: static HTML/JS showing campaign progress, decisions/failures,
+  artifact links (preview PNG, validation.json, experiment.json), and a run
+  button.
+- Acceptance:
+  - UI lists experiments and follows artifact links; run button triggers the
+    API and status updates.
+  - Static file and TestClient smoke tests pass.
+- Verification: `python3 -m pytest fan_autoresearch/tests/test_dashboard.py -v`
+  and a manual local check at `http://localhost:8765`.
+- Files: `dashboard/static/index.html`, `dashboard/static/app.js`,
+  `tests/test_dashboard.py`.
+
+### Checkpoint E: Dashboard prototype
+
+- [ ] Prototype launches a campaign and displays artifacts and process state.
+- [ ] No production-dashboard features (DB, auth, deployment) were added.
+
+### Phase 5: Verify and gate
+
+**Task 12: Full verification and gate evidence** (S, depends on all)
+
+- Description: run the full suite, the campaign report, B0 regression, and
+  update docs with M2 status.
+- Acceptance:
+  - Full FreeCAD suite passes; pure suite skips honestly.
+  - B0 45/45 and hash stable; campaign report complete; dashboard smoke passed.
+  - Spec, README, project master, and project plan reflect M2 completion.
+- Verification: full `pytest`, `validate_baseline.py`, `--dry-run`, and report
+  inspection.
+- Files: documentation and generated report only.
+
+## Gate G2 evidence
+
+- [ ] 15-experiment campaign report with preserved failures.
+- [ ] Determinism: rerun produces identical decisions and hashes.
+- [ ] Resume from interruption works.
+- [ ] Dashboard prototype demonstrated.
+- [ ] No LLM/CFD/acoustics/database/production-dashboard code.
+- [ ] Human review before M3.
 
 ## Risks and mitigations
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| FreeCAD not installed / import unavailable | High | Isolated conda env; environment check; integration tests skip explicitly; document exact install route. |
-| Loft self-intersects at root due to twist | High | Root embed + 50% chord axis; test loft; if needed, add intermediate interpolated sections or use ruled loft with diagnostics. |
-| Tip chord sweep makes actual envelope clearance smaller than nominal | Medium | Measure actual rotor envelope and duct radius; report nominal 1.0 mm and actual ~0.814 mm; verify rotor still fits and document the distinction. Do not silently change B0. |
-| Blade root touches hub only at a tangent plane | High | 1.5 mm embedded root section; validate one fused solid and volume continuity. |
-| STEP/STL export API differences across FreeCAD versions | Medium | Verify files after export; use both `Import.export` and `MeshPart.meshFromShape`; document version. |
-| Headless preview unavailable | Medium | Render FreeCAD tessellation with matplotlib Agg; no GUI dependency. |
-| Generated artifacts accidentally overwrite B0 | Medium | Refuse non-empty output; archive on explicit `--force`. |
-| Python 3.14 base incompatibility | Low | CAD env uses Python 3.11; pure code targets 3.11+. |
-| Existing notebook environment disturbed | Medium | No installs/upgrades in base; new env only; no edits to notebook. |
+| B0 hash changes during refactor | High | Golden hash test in Tasks 2/3/8; revert any config serialization change. |
+| Derived stations drift | High | Single `build_config()` path; config validation before CAD. |
+| Store schema churn | Medium | Freeze schema 2.0; additive changes only. |
+| Dashboard scope grows | Medium | Prototype-only boundary; production dashboard stays M7; no DB/auth/deploy. |
+| FastAPI/httpx unavailable | Medium | Install only in `fan-cad` env with approval already granted; tests skip clearly if missing. |
+| Full campaign disk use | Low | ~200 MB git-ignored; `--force` archives rather than deletes. |
 
-## Resolved decisions
+## Parallelization opportunities
 
-- FreeCAD route: isolated conda environment (`fan-cad`, FreeCAD 1.1.3).
-- Root embed (1.5 mm) and 50%-chord pitch axis adopted for B0; re-check at M3.
-- Environment approved: `fan-cad`, FreeCAD 1.1.3, Python 3.11.18.
+- Tasks 1–3, 4–5, and 6 can run in parallel once the spec is stable.
+- Tasks 7–9 are sequential (runner depends on store + evaluator + generation).
+- Tasks 10–11 are sequential and depend on the runner API.
+
+## Open questions
+
+None blocking. Deferred decisions are in `tasks/PROJECT_PLAN.md` §10 and the M2
+spec's open questions (notebook location remains unchanged; label format and
+artifact retention use the recommended defaults).
+
+## Definition of done
+
+Every task above has acceptance criteria and a verification command, is ordered
+by dependency, touches at most five files, and has a checkpoint after each
+phase. Implementation starts only after this plan is approved.

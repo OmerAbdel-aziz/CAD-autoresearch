@@ -536,7 +536,7 @@ Later gates:
    - determinism and idempotency requirements;
    - explicit boundaries: no LLM, CFD, acoustics, database, or production
      dashboard; a local dashboard prototype is in scope.
-3. **Write the M2 task breakdown** (`tasks/plan.md` or a milestone-specific plan)
+3. **Write the M2 task breakdown** (`tasks/plan.md`, tasks in `tasks/todo.md`)
    with acceptance criteria, verification commands, and checkpoints.
 4. **Build M2 in vertical slices:** design-space + mutation; store + resume;
    campaign runner + geometry evaluator; 10–20 experiment campaign + report.

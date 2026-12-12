@@ -286,7 +286,8 @@ PROJECT_MASTER.md                     ← this handoff
 README.md                             ← original project (append-only edits allowed)
 airfoil_classification.ipynb          ← DO NOT EDIT
 spec/SPEC-fan-autoresearch-M1.md      ← M1 spec (implemented; close-out recorded)
-tasks/plan.md, tasks/todo.md          ← M1 plan/checklists (complete)
+tasks/plan-M1.md, tasks/todo-M1.md    ← archived M1 plan/checklists (complete)
+tasks/plan.md, tasks/todo.md          ← active M2 plan and task list
 tasks/PROJECT_PLAN.md                 ← whole-project plan M1–M7 + decision register
 
 fan_autoresearch/

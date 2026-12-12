@@ -1,6 +1,6 @@
 # Spec: Deterministic Experiment Engine — Milestone 2 (V1)
 
-Status: proposed — ON HOLD pending revision (dashboard prototype added 2026-12-12)
+Status: approved — 2026-12-12 (dashboard prototype uses FastAPI)
 Date: 2026-12-12
 Sources: `PROJECT_MASTER.md`, `tasks/PROJECT_PLAN.md`
 Code baseline: `fan_autoresearch` at `4c74e75`
@@ -28,9 +28,9 @@ evaluator; M2 introduces no classifier dependency (D19).
 **Dashboard prototype (D18):** M2 includes a minimal local dashboard prototype.
 The runner and store must first be exposed as a clean Python API (not only a
 CLI); the prototype calls that API to launch campaigns and display CAD artifacts
-and process state. The production live dashboard is specified in M7. No database,
-authentication, deployment, or heavy UI dependency is in M2; any new dependency
-requires approval.
+and process state. The production live dashboard is specified in M7. FastAPI and
+uvicorn are approved for the prototype; no database, authentication, or
+deployment is in M2.
 
 ## 2. Assumptions I'm making
 
@@ -55,8 +55,8 @@ Correct these now or approve them with the spec:
    (~15 × 16 MB); they stay git-ignored.
 9. `fan_autoresearch` is the main/root project; the earlier classifier is a
    built-and-tested component, preserved and not an evaluator (D19).
-10. The dashboard prototype is local and stdlib-only (`http.server` plus static
-    HTML/JS); no new dependency, database, auth, or deployment in M2.
+10. The dashboard prototype is local FastAPI + uvicorn plus static HTML/JS;
+    `httpx` is used only for automated tests. No database, auth, or deployment.
 11. No file moves: the notebook stays at its current path for now.
 
 ## 3. Capability map (approved build order)
@@ -89,7 +89,7 @@ fan_autoresearch/
     store.py                      # experiment records, index, query, resume
     campaign.py                   # OFAT strategy, runner, report
   dashboard/
-    server.py                     # stdlib local HTTP server + API bridge
+    server.py                     # FastAPI app + API bridge to runner/store
     static/index.html, app.js     # minimal UI
   scripts/run_campaign.py         # NEW CLI
   scripts/serve_dashboard.py      # NEW: local dashboard prototype server
@@ -322,7 +322,10 @@ python3 fan_autoresearch/scripts/validate_baseline.py \
 # Archive and rerun a campaign (never delete):
 "$FAN_CAD_ENV/bin/python" fan_autoresearch/scripts/run_campaign.py --force C1
 
-# Local dashboard prototype (stdlib; no new dependency):
+# One-time approved dependency install in the isolated CAD env only:
+"$FAN_CAD_ENV/bin/python" -m pip install fastapi uvicorn httpx
+
+# Local dashboard prototype:
 "$FAN_CAD_ENV/bin/python" fan_autoresearch/scripts/serve_dashboard.py \
   --experiments-dir fan_autoresearch/experiments --port 8765
 
@@ -336,9 +339,11 @@ geometry hashes, and config-level validity without invoking FreeCAD.
 
 ## 12. Tech stack and project structure
 
-- Python 3.11+ standard library only for new engine and dashboard-prototype code.
+- Python 3.11+ stdlib for engine code; FastAPI + uvicorn for the dashboard
+  prototype; httpx for automated tests.
 - Reuse existing FreeCAD 1.1.3 generator, validators, and atomic JSON writer.
-- No new dependencies, no database, no web framework.
+- Approved new dependencies: FastAPI, uvicorn, httpx (tests). No database,
+  authentication, deployment, or other web framework.
 - Test framework: existing `unittest` + `pytest` suite.
 
 ## 13. Code style
@@ -365,7 +370,7 @@ record = store.record(config, result, hypothesis=generated_hypothesis)
   idempotent rerun, evaluator protocol with a fake evaluator.
 - **Dashboard tests** (no browser required): API bridge starts a campaign
   against a fake runner; progress, decisions, failures, and artifact links
-  render correctly; stdlib HTTP smoke test.
+  render correctly; FastAPI TestClient (httpx) smoke test.
 - **Integration tests** (FreeCAD): small campaign of 3 candidates including at
   least one invalid; verify CAD artifacts, validation report, decisions, and
   resume. Full 15-experiment campaign is run once as a verification artifact,
@@ -383,8 +388,8 @@ provenance; deterministic ordering; run tests after each slice; report actual
 FreeCAD status.
 
 **Ask first:** change B0 parameters or the evaluator protocol after approval;
-install any package; add a dashboard dependency; move the notebook; add
-dependencies to the notebook environment; push to a remote; change the git
+install any package beyond approved FastAPI/uvicorn/httpx; move the notebook;
+add dependencies to the notebook environment; push to a remote; change the git
 policy. (Logical commits without push are pre-approved by D6.)
 
 **Never:** edit or move the notebook; fabricate evaluation results; use the
@@ -440,7 +445,5 @@ local prototype over the headless API only.
 4. **Dashboard (D18):** confirmed deferred to M7 spec; no M2 UI work.
 5. Confirm that the approved 15-experiment OFAT budget and file-based store are
    the final V1 scope (recommended yes).
-6. Dashboard prototype stack: recommended stdlib-only (`http.server` + static
-   HTML/JS); approve before adding FastAPI, React, or any new dependency.
-7. Notebook physical location: recommended no move; it stays at the repo root as
+6. Notebook physical location: recommended no move; it stays at the repo root as
    an earlier, built-and-tested component of the main `fan_autoresearch` system.
