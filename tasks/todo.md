@@ -28,12 +28,12 @@ Status: ready for human review. Source: `tasks/plan.md`,
 
 - [x] Task 7: OFAT enumeration and dry-run CLI (`engine/campaign.py`, `scripts/run_campaign.py`)
 - [x] Task 8: `generate_design()` without changing B0 (`cad/generator.py`)
-- [ ] Task 9: Campaign execution, failures, and report (`engine/campaign.py`, `scripts/run_campaign.py`)
+- [x] Task 9: Campaign execution, failures, and report (`engine/campaign.py`, `scripts/run_campaign.py`)
 
 ### Checkpoint D — Headless campaign
-- [ ] 15-experiment campaign completes with failures preserved
-- [ ] Rerun is idempotent; resume works
-- [ ] B0 regression 45/45
+- [x] 15-experiment campaign completes with failures preserved
+- [x] Rerun is idempotent; resume works
+- [x] B0 regression 45/45
 
 ## Phase 4 — Dashboard prototype
 

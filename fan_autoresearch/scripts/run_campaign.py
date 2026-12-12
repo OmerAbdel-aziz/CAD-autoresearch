@@ -11,7 +11,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from fan_autoresearch.engine.campaign import dry_run_report  # noqa: E402
+from fan_autoresearch.engine.campaign import dry_run_report, run_campaign  # noqa: E402
 
 DEFAULT_DESIGN_SPACE = (
     REPO_ROOT / "fan_autoresearch" / "configs" / "design_space_b0.json"
@@ -29,6 +29,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--resume", action="store_true", help="resume a campaign")
     parser.add_argument("--force", action="store_true", help="archive and rerun a campaign")
+    parser.add_argument("--experiments-dir", default=None)
+    parser.add_argument("--exports-dir", default=None)
+    parser.add_argument("--max-experiments", type=int, default=None)
+    parser.add_argument("--no-render", action="store_true")
     args = parser.parse_args(argv)
 
     if args.dry_run:
@@ -46,8 +50,19 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  {entry['experiment_id']:>7}  {status:<13}  {digest}  {changes}")
         return 0
 
-    parser.error("campaign execution is implemented in Task 9; use --dry-run for now")
-    return 2
+    report = run_campaign(
+        args.design_space,
+        args.campaign,
+        experiments_dir=args.experiments_dir,
+        exports_dir=args.exports_dir,
+        max_experiments=args.max_experiments,
+        force=args.force,
+        render=not args.no_render,
+    )
+    print(f"Campaign {report['campaign_id']} complete: {report['total']} experiment points")
+    print(f"  summary: {report['summary']}")
+    print(f"  report:  experiments/{report['campaign_id']}/report.json")
+    return 0
 
 
 if __name__ == "__main__":

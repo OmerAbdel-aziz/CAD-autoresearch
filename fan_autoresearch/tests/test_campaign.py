@@ -1,14 +1,18 @@
 """Pure tests for OFAT enumeration and the dry-run campaign report."""
 
+import json
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from fan_autoresearch.config import parse_config
 from fan_autoresearch.evaluation.report import geometry_hash
-from fan_autoresearch.engine.campaign import dry_run_report, enumerate_ofat
+from fan_autoresearch.engine.campaign import dry_run_report, enumerate_ofat, run_campaign
 from fan_autoresearch.engine.design_space import baseline_point, load_design_space
+from fan_autoresearch.engine.store import query
 
 ROOT = Path(__file__).resolve().parents[2]
 SPACE_PATH = ROOT / "fan_autoresearch" / "configs" / "design_space_b0.json"
@@ -97,6 +101,128 @@ class TestDryRunReport(unittest.TestCase):
         self.assertEqual(completed.returncode, 0, completed.stderr)
         self.assertIn("15", completed.stdout)
         self.assertIn("C1-014", completed.stdout)
+
+
+def fake_generate(*, config_path, output_dir, experiments_dir, experiment_name, **kwargs):
+    out = Path(output_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    status = "fail" if experiment_name == "C1-003" else "pass"
+    payload = {
+        "status": status,
+        "checks": [{"id": "geometry.valid", "status": status, "message": "solid validity"}],
+        "measurements": {"envelope_clearance_mm": 0.8},
+        "limitations": ["geometry-only"],
+        "generator": {"name": "fan_autoresearch", "version": "0.1.0"},
+    }
+    (out / "validation.json").write_text(json.dumps(payload), encoding="utf-8")
+    return None
+
+
+class TestCampaignRunner(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.experiments = self.root / "experiments"
+        self.exports = self.root / "exports"
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def run_campaign(self, **kwargs):
+        return run_campaign(
+            SPACE_PATH,
+            "C1",
+            experiments_dir=self.experiments,
+            exports_dir=self.exports,
+            **kwargs,
+        )
+
+    def test_records_valid_and_invalid_and_writes_report(self):
+        with patch(
+            "fan_autoresearch.engine.campaign.generate_design", side_effect=fake_generate
+        ):
+            report = self.run_campaign()
+
+        records = query(self.experiments)
+        self.assertEqual(len(records), 14)
+        self.assertEqual(report["total"], 15)
+        self.assertEqual(report["summary"]["valid"], 10)
+        self.assertEqual(report["summary"]["invalid"], 4)
+        invalid = [
+            r for r in records if r["decision"] == "invalid" and r["status"] == "completed"
+        ]
+        self.assertEqual([r["experiment_id"] for r in invalid], ["C1-003"])
+        for record in records:
+            self.assertIn(record["decision"], {"valid", "invalid"})
+            if record["status"] == "completed":
+                self.assertTrue(record["geometry_hash"].startswith("sha256:"))
+
+    def test_config_invalid_variants_are_preserved_without_cad(self):
+        with patch(
+            "fan_autoresearch.engine.campaign.generate_design", side_effect=fake_generate
+        ) as generator:
+            self.run_campaign()
+
+        called = {call.kwargs["experiment_name"] for call in generator.call_args_list}
+        self.assertNotIn("C1-005", called)
+        records = {r["experiment_id"]: r for r in query(self.experiments)}
+        bad = records["C1-005"]
+        self.assertEqual(bad["status"], "failed")
+        self.assertEqual(bad["decision"], "invalid")
+        self.assertTrue(bad["failure_reason"])
+
+    def test_rerun_is_idempotent(self):
+        with patch(
+            "fan_autoresearch.engine.campaign.generate_design", side_effect=fake_generate
+        ) as first:
+            first_report = self.run_campaign()
+        with patch(
+            "fan_autoresearch.engine.campaign.generate_design", side_effect=fake_generate
+        ) as second:
+            second_report = self.run_campaign()
+
+        self.assertEqual(first_report["summary"], second_report["summary"])
+        self.assertEqual(first_report["entries"], second_report["entries"])
+        self.assertEqual(second.call_count, 0)
+
+    def test_resume_runs_only_pending_experiments(self):
+        with patch(
+            "fan_autoresearch.engine.campaign.generate_design", side_effect=fake_generate
+        ) as first:
+            self.run_campaign(max_experiments=2)
+        self.assertEqual(first.call_count, 2)
+
+        with patch(
+            "fan_autoresearch.engine.campaign.generate_design", side_effect=fake_generate
+        ) as second:
+            self.run_campaign()
+        self.assertEqual(second.call_count, 9)
+
+    def test_force_archives_campaign_instead_of_deleting(self):
+        with patch(
+            "fan_autoresearch.engine.campaign.generate_design", side_effect=fake_generate
+        ):
+            self.run_campaign(max_experiments=1)
+            self.run_campaign(force=True, max_experiments=1)
+
+        backups = list(self.experiments.glob("C1.backup.*"))
+        self.assertTrue(backups)
+        self.assertTrue((backups[0] / "C1-001" / "experiment.json").is_file())
+
+    def test_report_explicitly_denies_performance_ranking(self):
+        with patch(
+            "fan_autoresearch.engine.campaign.generate_design", side_effect=fake_generate
+        ):
+            report = self.run_campaign()
+
+        self.assertTrue(
+            any("no aerodynamic or acoustic ranking" in item for item in report["limitations"])
+        )
+        report_path = self.experiments / "C1" / "report.json"
+        self.assertTrue(report_path.is_file())
+        self.assertEqual(
+            json.loads(report_path.read_text(encoding="utf-8"))["campaign_id"], "C1"
+        )
 
 
 if __name__ == "__main__":

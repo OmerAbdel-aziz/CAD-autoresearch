@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from ..cad.generator import generate_design
 from ..config import ConfigError, parse_config
-from ..evaluation.report import geometry_hash
+from ..evaluation.report import geometry_hash, utc_now_iso, write_json_atomic
 from .design_space import (
     DesignSpace,
     baseline_point,
@@ -15,7 +17,19 @@ from .design_space import (
     load_design_space,
     mutate,
 )
-from .store import experiment_id
+from .evaluator import EvaluationError, GeometryEvaluator
+from .store import (
+    archive_campaign,
+    experiment_id,
+    load_index,
+    make_record,
+    query,
+    register_campaign,
+    register_record,
+    resume,
+)
+
+PACKAGE_ROOT = Path(__file__).resolve().parents[1]
 
 
 @dataclass(frozen=True)
@@ -83,3 +97,243 @@ def dry_run_report(
         "total": len(entries),
         "entries": tuple(entries),
     }
+
+
+def _archive_directory(path: Path) -> Path | None:
+    if not path.is_dir():
+        return None
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    candidate = path.with_name(f"{path.name}.backup.{stamp}")
+    suffix = 1
+    while candidate.exists():
+        candidate = path.with_name(f"{path.name}.backup.{stamp}-{suffix}")
+        suffix += 1
+    path.rename(candidate)
+    return candidate
+
+
+def run_campaign(
+    design_space_path: str | Path,
+    campaign_id: str = "C1",
+    *,
+    experiments_dir: str | Path | None = None,
+    exports_dir: str | Path | None = None,
+    max_experiments: int | None = None,
+    force: bool = False,
+    render: bool = True,
+    evaluator: Any | None = None,
+) -> dict[str, Any]:
+    """Execute pending OFAT candidates and write records plus a campaign report.
+
+    The baseline B0 is treated as the parent and is not re-executed.  Every
+    variant is recorded, including config-invalid and failed candidates.
+    """
+
+    space = load_design_space(design_space_path)
+    root = Path(experiments_dir) if experiments_dir else PACKAGE_ROOT / "experiments"
+    export_root = Path(exports_dir) if exports_dir else PACKAGE_ROOT / "exports"
+    evaluator = evaluator or GeometryEvaluator()
+
+    all_candidates = enumerate_ofat(space, campaign_id)
+    variants = [candidate for candidate in all_candidates if candidate.experiment_id != "B0"]
+    if force:
+        campaign_dir = root / campaign_id
+        if campaign_dir.is_dir():
+            archive_campaign(root, campaign_id)
+            index = load_index(root)
+            index["experiments"] = {
+                key: value
+                for key, value in index["experiments"].items()
+                if value.get("campaign_id") != campaign_id
+            }
+            write_json_atomic(root / "index.json", index)
+        for candidate in variants:
+            _archive_directory(export_root / candidate.experiment_id)
+
+    planned_ids = [candidate.experiment_id for candidate in variants]
+    register_campaign(root, campaign_id, planned_ids, "ofat")
+    pending_ids = set(resume(root, campaign_id))
+    if max_experiments is not None:
+        pending_ids &= set(planned_ids[:max_experiments])
+
+    for candidate in variants:
+        if candidate.experiment_id not in pending_ids:
+            continue
+        experiment = candidate.experiment_id
+        record_dir = root / campaign_id / experiment
+        record_dir.mkdir(parents=True, exist_ok=True)
+        configuration = build_config(space, candidate.authoritative_parameters)
+        config_path = record_dir / "config.json"
+        write_json_atomic(config_path, configuration)
+
+        common = {
+            "parent_experiment": "B0",
+            "strategy": "ofat",
+            "hypothesis": candidate.hypothesis,
+            "parameter_changes": candidate.parameter_changes,
+            "authoritative_parameters": candidate.authoritative_parameters,
+            "configuration": configuration,
+        }
+
+        try:
+            config = parse_config(configuration)
+        except ConfigError as exc:
+            register_record(
+                root,
+                make_record(
+                    experiment,
+                    campaign_id,
+                    **common,
+                    geometry_hash=None,
+                    evaluator={"name": evaluator.name, "version": evaluator.version,
+                               "protocol_version": evaluator.protocol_version},
+                    validation_status="failed",
+                    decision="invalid",
+                    status="failed",
+                    failure_reason=[f"config_invalid: {exc}"],
+                    artifacts={"config_json": str(config_path)},
+                ),
+            )
+            continue
+
+        digest = geometry_hash(config)
+        output_dir = export_root / experiment
+        try:
+            generate_design(
+                config_path=config_path,
+                output_dir=output_dir,
+                experiments_dir=root,
+                experiment_name=experiment,
+                write_experiment_record=False,
+                render=render,
+            )
+        except Exception as exc:  # geometry generation failure is data, not a crash
+            register_record(
+                root,
+                make_record(
+                    experiment,
+                    campaign_id,
+                    **common,
+                    geometry_hash=digest,
+                    evaluator={"name": evaluator.name, "version": evaluator.version,
+                               "protocol_version": evaluator.protocol_version},
+                    validation_status="failed",
+                    decision="invalid",
+                    status="failed",
+                    failure_reason=[f"cad_failed: {exc}"],
+                    artifacts={"config_json": str(config_path)},
+                ),
+            )
+            continue
+
+        artifacts = {"config_json": str(config_path)}
+        artifacts.update(
+            {
+                "fcstd": str(output_dir / f"{experiment}.FCStd"),
+                "step": str(output_dir / f"{experiment}.step"),
+                "stl": str(output_dir / f"{experiment}.stl"),
+                "rotor_step": str(output_dir / "rotor.step"),
+                "housing_step": str(output_dir / "housing.step"),
+                "validation_json": str(output_dir / "validation.json"),
+                "preview_png": str(output_dir / "preview.png"),
+            }
+        )
+
+        try:
+            result = evaluator.evaluate(config, output_dir)
+        except EvaluationError as exc:
+            register_record(
+                root,
+                make_record(
+                    experiment,
+                    campaign_id,
+                    **common,
+                    geometry_hash=digest,
+                    evaluator={"name": evaluator.name, "version": evaluator.version,
+                               "protocol_version": evaluator.protocol_version},
+                    validation_status="failed",
+                    decision="invalid",
+                    status="failed",
+                    failure_reason=[f"evaluation_failed: {exc}"],
+                    artifacts=artifacts,
+                ),
+            )
+            continue
+
+        passed = result.status == "pass"
+        register_record(
+            root,
+            make_record(
+                experiment,
+                campaign_id,
+                **common,
+                geometry_hash=digest,
+                evaluator=result.provenance,
+                validation_status="passed" if passed else "failed",
+                decision="valid" if passed else "invalid",
+                status="completed",
+                failure_reason=result.failure_reason,
+                metrics=result.measurements,
+                checks=list(result.checks),
+                limitations=list(result.limitations),
+                artifacts=artifacts,
+            ),
+        )
+
+    records = query(root, campaign_id=campaign_id)
+    baseline_config = build_config(space, baseline_point(space))
+    baseline_hash = geometry_hash(parse_config(baseline_config))
+    summary = {
+        "valid": 0,
+        "invalid": 0,
+        "config_invalid": 0,
+        "cad_failed": 0,
+        "validation_failed": 0,
+    }
+    for record in records:
+        if record["decision"] == "valid":
+            summary["valid"] += 1
+        else:
+            summary["invalid"] += 1
+        reasons = " ".join(record.get("failure_reason") or [])
+        if "config_invalid" in reasons:
+            summary["config_invalid"] += 1
+        if "cad_failed" in reasons:
+            summary["cad_failed"] += 1
+        if "evaluation_failed" not in reasons and "validation" in reasons:
+            summary["validation_failed"] += 1
+
+    entries = [{
+        "experiment_id": "B0",
+        "decision": "baseline",
+        "status": "completed",
+        "geometry_hash": baseline_hash,
+        "parameter_changes": {},
+    }]
+    for record in records:
+        entries.append({
+            "experiment_id": record["experiment_id"],
+            "decision": record["decision"],
+            "status": record["status"],
+            "geometry_hash": record["geometry_hash"],
+            "parameter_changes": record["parameter_changes"],
+            "failure_reason": record["failure_reason"],
+        })
+
+    report = {
+        "campaign_id": campaign_id,
+        "generated_at": utc_now_iso(),
+        "strategy": "ofat",
+        "evaluation_protocol_version": evaluator.protocol_version,
+        "total": len(planned_ids) + 1,
+        "baseline": {"experiment_id": "B0", "geometry_hash": baseline_hash},
+        "summary": summary,
+        "entries": entries,
+        "limitations": [
+            "Geometry-only evaluation: no aerodynamic or acoustic ranking was performed.",
+            "OFAT samples one parameter at a time and cannot detect parameter interactions.",
+            "No candidate was promoted; final acceptance remains under human control.",
+        ],
+    }
+    write_json_atomic(root / campaign_id / "report.json", report)
+    return report

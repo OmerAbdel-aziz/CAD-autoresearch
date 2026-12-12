@@ -24,6 +24,45 @@ def freecad_available() -> bool:
 
 
 @unittest.skipUnless(freecad_available(), "FreeCAD Python modules are unavailable")
+class TestCampaignEndToEnd(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.temp = tempfile.TemporaryDirectory(prefix="fan_campaign_")
+        cls.root = Path(cls.temp.name)
+        from fan_autoresearch.engine.campaign import run_campaign
+
+        repo_root = Path(__file__).resolve().parents[2]
+        space = repo_root / "fan_autoresearch" / "configs" / "design_space_b0.json"
+        cls.report = run_campaign(
+            space,
+            "C1",
+            experiments_dir=cls.root / "experiments",
+            exports_dir=cls.root / "exports",
+            max_experiments=3,
+        )
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.temp.cleanup()
+
+    def test_report_and_records(self):
+        self.assertEqual(self.report["total"], 15)
+        self.assertEqual(self.report["summary"]["valid"], 3)
+        report_path = self.root / "experiments" / "C1" / "report.json"
+        self.assertTrue(report_path.is_file())
+
+    def test_cad_artifacts_exist_for_generated_candidates(self):
+        for ordinal in (1, 2, 3):
+            experiment = f"C1-{ordinal:03d}"
+            export = self.root / "exports" / experiment
+            self.assertTrue((export / f"{experiment}.FCStd").is_file())
+            self.assertTrue((export / "validation.json").is_file())
+            record = self.root / "experiments" / "C1" / experiment / "experiment.json"
+            self.assertTrue(record.is_file())
+            self.assertEqual(json.loads(record.read_text(encoding="utf-8"))["decision"], "valid")
+
+
+@unittest.skipUnless(freecad_available(), "FreeCAD Python modules are unavailable")
 class TestGenerateDesign(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
