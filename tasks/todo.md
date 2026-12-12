@@ -26,7 +26,7 @@ Status: ready for human review. Source: `tasks/plan.md`,
 
 ## Phase 3 — Campaign runner
 
-- [ ] Task 7: OFAT enumeration and dry-run CLI (`engine/campaign.py`, `scripts/run_campaign.py`)
+- [x] Task 7: OFAT enumeration and dry-run CLI (`engine/campaign.py`, `scripts/run_campaign.py`)
 - [ ] Task 8: `generate_design()` without changing B0 (`cad/generator.py`)
 - [ ] Task 9: Campaign execution, failures, and report (`engine/campaign.py`, `scripts/run_campaign.py`)
 
