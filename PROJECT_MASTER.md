@@ -452,6 +452,8 @@ Still requiring human input:
    routes, M3 operating conditions, and M4 reference data (D12–D14).
 10. **Agent/campaign/manufacturing policies.** M5 provider/cost, M6 core-hour
     budget and stopping rules, M7 manufacturing assumptions (D15–D17).
+11. **Live dashboard (D18).** Deferred to the M7 spec; the final stage must let
+    the user see the CAD artifacts and the whole experiment process.
 
 The full register is in `tasks/PROJECT_PLAN.md` §4.
 

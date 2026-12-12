@@ -97,6 +97,7 @@ Resolved decisions from the 2026-12-12 planning pass:
 | D4 | M1 close-out is authorized and complete. | **Decided** | Unblocks M2. |
 | D5 | Canonical FreeCAD invocation is the environment's `python` with `PYTHONPATH=<env>/lib`; `freecadcmd` is a documented generator fallback. | **Decided** | Verified on this machine; `conda run -n fan-cad python` cannot import FreeCAD. |
 | D6 | Git policy: ignore regenerable exports and archived runs; track the small experiment records; commit in logical chunks; no push. | **Decided** | Keeps history reviewable and artifacts reproducible. |
+| D18 | A **live dashboard** where the user can see CAD artifacts and the whole experiment process is deferred to the **M7 spec**, not implemented in M2–M6. | **Decided (2026-12-12)** | Final-stage visibility belongs with final review; M2 stays free of UI/database dependencies. |
 
 Decisions intentionally deferred to milestone specs:
 
@@ -363,6 +364,8 @@ review, and human approval.
 3. Structural and manufacturing assessment under the approved process
    assumptions (D17), or explicit unresolved gaps.
 4. Risk register and sign-off record.
+5. **Live dashboard** — specified and delivered in the M7 spec: a user-visible
+   view of the CAD artifacts and the whole experiment process (D18).
 
 **Exit criteria (G7):**
 
@@ -531,7 +534,7 @@ No implementation starts until the M2 spec is approved.
 - It does not prescribe M3–M7 implementation tasks before their specs exist.
 - It does not promise aerodynamic, acoustic, or efficiency improvements.
 - It does not use the classifier as an evaluator.
-- It does not introduce LLM, CFD, or acoustic dependencies into M2.
+- It does not introduce LLM, CFD, acoustic, or dashboard dependencies into M2.
 - It does not modify the notebook or the original README beyond the appended
   pointer.
 - It does not authorize installs, commits, pushes, or baseline changes by itself.
