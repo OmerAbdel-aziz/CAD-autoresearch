@@ -160,13 +160,16 @@ class TestDashboardBridge(unittest.TestCase):
         self.assertEqual(served.status_code, 200)
         self.assertIn("getJSON", served.text)
 
-    def test_run_endpoint_starts_campaign_in_background(self):
+    def test_run_endpoint_preserves_campaign_evaluator(self):
+        register_campaign(
+            self.experiments, "C1", ["C1-001"], "ofat", evaluator="xfoil-2d"
+        )
         started = threading.Event()
 
         def fake_run(*args, **kwargs):
             started.set()
 
-        with patch("cad_autoresearch.dashboard.server.run_campaign", side_effect=fake_run):
+        with patch("cad_autoresearch.dashboard.server.run_campaign", side_effect=fake_run) as runner:
             response = self.client.post(
                 "/api/campaigns/C1/run", json={"max_experiments": 2}
             )
@@ -174,3 +177,19 @@ class TestDashboardBridge(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["status"], "started")
         self.assertTrue(started.wait(2))
+        self.assertEqual(runner.call_args.kwargs["evaluator_name"], "xfoil-2d")
+
+    def test_relative_artifact_path_is_resolved_against_exports(self):
+        directory = self.exports / "C1-001"
+        directory.mkdir(parents=True, exist_ok=True)
+        (directory / "preview.png").write_bytes(b"\x89PNG fake")
+        register_record(
+            self.experiments,
+            record(
+                artifacts={"preview_png": "C1-001/preview.png"}
+            ),
+        )
+
+        response = self.client.get("/api/files/C1/C1-001/preview_png")
+
+        self.assertEqual(response.status_code, 200)

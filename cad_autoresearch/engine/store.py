@@ -84,7 +84,10 @@ def write_record(root: str | Path, record: Mapping[str, Any]) -> Path:
 
 
 def read_record(root: str | Path, campaign_id: str, experiment: str) -> dict[str, Any]:
-    return json.loads(record_path(root, campaign_id, experiment).read_text(encoding="utf-8"))
+    path = record_path(root, campaign_id, experiment)
+    if any(".backup." in part for part in path.parts):
+        raise FileNotFoundError(f"archived record is not addressable: {path}")
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def load_index(root: str | Path) -> dict[str, Any]:

@@ -547,7 +547,7 @@ PYTHONPATH=/home/omer/miniconda3/envs/fan-cad/lib \
   /home/omer/miniconda3/envs/fan-cad/bin/python \
   cad_autoresearch/scripts/check_environment.py
 
-# 5. Full suite with FreeCAD + FastAPI + libxfoil (155 expected passes, ~5.5 min)
+# 5. Full suite with FreeCAD + FastAPI + libxfoil (156 expected passes, ~6.5 min)
 PYTHONPATH=/home/omer/miniconda3/envs/fan-cad/lib \
   /home/omer/miniconda3/envs/fan-cad/bin/python -m pytest cad_autoresearch/tests -v
 
@@ -609,7 +609,7 @@ resume, replaceable evaluator protocol, OFAT campaign runner with preserved
 failures, and a local FastAPI dashboard prototype. M3 adds a real XFOIL-backed
 2D evaluator in the isolated `fan-aero` env, per-station Reynolds numbers, an AoA
 sweep, validation cases, and honest low-Re failure preservation. The full suite
-passes 155 tests. `cad_autoresearch` is the main/root project, with the earlier
+passes 156 tests. `cad_autoresearch` is the main/root project, with the earlier
 classifier preserved as a standalone component and never used as an evaluator.
 The correct next move is to **write the M4 spec** (full-fan CFD, mesh independence,
 convergence, validation reference) after resolving the CFD environment route —

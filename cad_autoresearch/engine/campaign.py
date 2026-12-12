@@ -144,6 +144,12 @@ def run_campaign(
 
     all_candidates = enumerate_ofat(space, campaign_id)
     variants = [candidate for candidate in all_candidates if candidate.experiment_id != "B0"]
+    planned_ids = [candidate.experiment_id for candidate in variants]
+    run_ids = (
+        planned_ids[:max_experiments]
+        if max_experiments is not None
+        else list(planned_ids)
+    )
     if force:
         campaign_dir = root / campaign_id
         if campaign_dir.is_dir():
@@ -155,14 +161,11 @@ def run_campaign(
                 if value.get("campaign_id") != campaign_id
             }
             write_json_atomic(root / "index.json", index)
-        for candidate in variants:
-            _archive_directory(export_root / candidate.experiment_id)
+        for experiment in run_ids:
+            _archive_directory(export_root / experiment)
 
-    planned_ids = [candidate.experiment_id for candidate in variants]
     register_campaign(root, campaign_id, planned_ids, "ofat", evaluator=evaluator_name)
-    pending_ids = set(resume(root, campaign_id))
-    if max_experiments is not None:
-        pending_ids &= set(planned_ids[:max_experiments])
+    pending_ids = set(resume(root, campaign_id)) & set(run_ids)
 
     for candidate in variants:
         if candidate.experiment_id not in pending_ids:
@@ -327,6 +330,17 @@ def run_campaign(
             "parameter_changes": record["parameter_changes"],
             "failure_reason": record["failure_reason"],
         })
+    recorded_ids = {record["experiment_id"] for record in records}
+    for experiment in planned_ids:
+        if experiment not in recorded_ids:
+            entries.append({
+                "experiment_id": experiment,
+                "decision": None,
+                "status": "pending",
+                "geometry_hash": None,
+                "parameter_changes": {},
+                "failure_reason": None,
+            })
 
     report = {
         "campaign_id": campaign_id,

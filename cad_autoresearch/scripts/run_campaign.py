@@ -27,7 +27,6 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="list planned configurations, validity, and hashes without FreeCAD",
     )
-    parser.add_argument("--resume", action="store_true", help="resume a campaign")
     parser.add_argument("--force", action="store_true", help="archive and rerun a campaign")
     parser.add_argument("--experiments-dir", default=None)
     parser.add_argument("--exports-dir", default=None)

@@ -150,6 +150,8 @@ class TestQueryResumeAndArchive(unittest.TestCase):
         self.assertTrue((archived / "C1-001" / "experiment.json").is_file())
         self.assertTrue(archived.name.startswith("C1.backup."))
         self.assertEqual(query(self.root), [])
+        with self.assertRaises(FileNotFoundError):
+            read_record(self.root, archived.name, "C1-001")
 
     def test_second_rerun_creates_no_duplicate_records(self):
         record = sample_record("C1-001")

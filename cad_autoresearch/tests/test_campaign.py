@@ -209,6 +209,14 @@ class TestCampaignRunner(unittest.TestCase):
         self.assertTrue(backups)
         self.assertTrue((backups[0] / "C1-001" / "experiment.json").is_file())
 
+        records = query(self.experiments)
+        self.assertEqual(len(records), 1)
+        self.assertNotIn(".backup.", records[0]["artifacts"]["preview_png"])
+        self.assertEqual(list(self.exports.glob("C1-014.backup.*")), [])
+        report = json.loads((self.experiments / "C1" / "report.json").read_text())
+        pending = [entry for entry in report["entries"] if entry["status"] == "pending"]
+        self.assertEqual(len(pending), 13)
+
     def test_runner_selects_xfoil_evaluator_by_name(self):
         with patch(
             "cad_autoresearch.engine.campaign.generate_design", side_effect=fake_generate

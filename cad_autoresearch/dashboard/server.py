@@ -85,6 +85,12 @@ def create_app(
         if not value:
             raise HTTPException(status_code=404, detail="artifact not recorded")
         path = Path(value)
+        if not path.is_absolute():
+            candidates = (exports / value, root / value)
+            path = next(
+                (candidate for candidate in candidates if candidate.is_file()),
+                candidates[0],
+            )
         if not path.is_file():
             raise HTTPException(status_code=404, detail="artifact file missing")
         resolved = path.resolve()
@@ -101,6 +107,17 @@ def create_app(
         payload: dict[str, Any] | None = Body(default=None),
     ) -> dict[str, str]:
         options = payload or {}
+        allowed = {"geometry-only", "xfoil-2d"}
+        evaluator_name = options.get("evaluator")
+        if evaluator_name is None:
+            evaluator_name = (
+                load_index(root)
+                .get("campaigns", {})
+                .get(campaign_id, {})
+                .get("evaluator", "geometry-only")
+            )
+        if evaluator_name not in allowed:
+            raise HTTPException(status_code=400, detail="unknown evaluator")
 
         def task() -> None:
             try:
@@ -111,6 +128,7 @@ def create_app(
                     exports_dir=exports,
                     max_experiments=options.get("max_experiments"),
                     force=bool(options.get("force", False)),
+                    evaluator_name=evaluator_name,
                 )
             except Exception as exc:  # pragma: no cover - background failure path
                 print(f"dashboard campaign failed: {exc}")
