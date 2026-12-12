@@ -50,12 +50,10 @@ class TestStationCoordinates(unittest.TestCase):
 
         self.assertTrue(lines[0].startswith("B0"))
         points = [tuple(map(float, line.split())) for line in lines[1:]]
-        self.assertEqual(len(points), 2 * self.config.airfoil.points_per_surface - 2)
-        self.assertAlmostEqual(points[0][0], 0.0)
-        self.assertLess(points[-1][0], 0.02 * self.config.root_station.chord_mm)
-        self.assertAlmostEqual(
-            max(point[0] for point in points), self.config.root_station.chord_mm, places=9
-        )
+        self.assertEqual(len(points), 2 * self.config.airfoil.points_per_surface - 1)
+        self.assertAlmostEqual(points[0][0], 1.0)
+        self.assertAlmostEqual(points[-1][0], 1.0)
+        self.assertAlmostEqual(max(point[0] for point in points), 1.0, places=9)
 
     def test_summary_records_reynolds_and_hashes(self):
         summary = write_station_coordinates(self.config, self.conditions, self.root)

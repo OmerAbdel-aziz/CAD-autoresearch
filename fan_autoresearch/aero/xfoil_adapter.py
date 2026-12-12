@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict
 from pathlib import Path
-import re
-import subprocess
 from typing import Any, Callable, Mapping
 
 from ..config import FanConfig
@@ -17,72 +15,9 @@ from .conditions import (
     station_conditions,
 )
 from .coordinates import station_key, write_station_coordinates
+from .xfoil_lib import XfoilPoint, run_xfoil_lib
 
 DEFAULT_CONDITIONS = Path(__file__).resolve().parents[1] / "configs" / "aero_b0.json"
-
-
-@dataclass(frozen=True)
-class XfoilPoint:
-    cl: float
-    cd: float
-    cm: float
-    converged: bool
-    log: str
-
-
-def run_xfoil_batch(request: Mapping[str, Any]) -> XfoilPoint:
-    """Run one XFOIL batch case and parse its coefficients from stdout."""
-
-    output = Path(request["output_dir"])
-    output.mkdir(parents=True, exist_ok=True)
-    name = f"{request['station']}_a{float(request['aoa_deg']):+06.2f}".replace(".", "p")
-    deck = output / f"{name}.inp"
-    log = output / f"{name}.log"
-    commands = [
-        f"LOAD {request['dat_path']}",
-        "OPER",
-        f"VISC {request['re']:.6g}",
-        f"MACH {request['mach']:.6g}",
-        f"ITER {request['max_iterations']}",
-        f"VPAR N {request['ncrit']:.6g}",
-        f"ALFA {request['aoa_deg']:.6g}",
-        "QUIT",
-    ]
-    deck.write_text("\n".join(commands) + "\n", encoding="utf-8")
-    try:
-        process = subprocess.run(
-            [request.get("xfoil_path", "xfoil")],
-            input="\n".join(commands) + "\n",
-            capture_output=True,
-            text=True,
-            timeout=60,
-            check=False,
-        )
-        text = process.stdout + "\n" + process.stderr
-    except (OSError, subprocess.SubprocessError) as exc:
-        text = f"XFOIL execution failed: {exc}"
-    log.write_text(text, encoding="utf-8")
-
-    cl = _coefficient(text, "CL")
-    cd = _coefficient(text, "CD")
-    cm = _coefficient(text, "CM")
-    converged = (
-        None not in (cl, cd, cm)
-        and "not converged" not in text.lower()
-        and "failed to converge" not in text.lower()
-    )
-    return XfoilPoint(
-        cl=cl if cl is not None else 0.0,
-        cd=cd if cd is not None else 0.0,
-        cm=cm if cm is not None else 0.0,
-        converged=converged,
-        log=str(log),
-    )
-
-
-def _coefficient(text: str, name: str) -> float | None:
-    match = re.search(rf"\b{name}\s*=\s*([-+0-9.eE]+)", text)
-    return float(match.group(1)) if match else None
 
 
 class XfoilEvaluator:
@@ -97,12 +32,12 @@ class XfoilEvaluator:
         conditions_path: str | Path | None = None,
         *,
         runner: Callable[[Mapping[str, Any]], XfoilPoint] | None = None,
-        xfoil_path: str = "xfoil",
+        xfoil_path: str = "libxfoil",
     ):
         self.conditions: AeroConditions = load_aero_conditions(
             conditions_path or DEFAULT_CONDITIONS
         )
-        self.runner = runner or run_xfoil_batch
+        self.runner = runner or run_xfoil_lib
         self.xfoil_path = xfoil_path
 
     def evaluate(self, config: FanConfig, artifacts_dir: str | Path) -> EvaluationResult:

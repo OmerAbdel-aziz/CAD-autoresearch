@@ -19,7 +19,7 @@ def coordinate_lines(
     config: FanConfig, station_radius_mm: float, station_chord_mm: float,
     key: str,
 ) -> tuple[str, ...]:
-    """Return XFOIL-format lines: leading edge → upper → trailing edge → lower."""
+    """Return XFOIL-format lines: TE → upper → LE → lower → TE, x/c normalized."""
 
     profile = generate_parametric_profile(
         config.airfoil.max_camber,
@@ -30,9 +30,10 @@ def coordinate_lines(
         close_trailing_edge=config.airfoil.close_trailing_edge,
         designation=f"{config.name}_{key}",
     )
-    points = list(profile.upper) + list(reversed(profile.lower[1:-1]))
+    points = list(reversed(profile.upper)) + list(profile.lower[1:])
     return (f"{config.name}_{key}",) + tuple(
-        f"{point.x:.12g} {point.y:.12g}" for point in points
+        f"{point.x / station_chord_mm:.12g} {point.y / station_chord_mm:.12g}"
+        for point in points
     )
 
 

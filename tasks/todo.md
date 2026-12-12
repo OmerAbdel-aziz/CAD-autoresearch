@@ -15,7 +15,7 @@ Status: ready for implementation. Source: `tasks/plan.md`,
 ## Phase 2 — Evaluator and environment
 
 - [x] Task 3: XFOIL adapter with fake runner (`aero/xfoil_adapter.py`)
-- [ ] Task 4: Provision `fan-aero` and real XFOIL smoke test
+- [x] Task 4: Provision `fan-aero` and real XFOIL smoke test
 - [ ] Task 5: Runner `--evaluator` flag (`scripts/run_campaign.py`, `engine/campaign.py`)
 
 ### Checkpoint B

@@ -64,6 +64,35 @@ API that the CLI uses, serves each candidate's rendered CAD preview inline, and
 offers STEP / STL / FCStd / validation downloads through `/api/files/...`.
 FastAPI, uvicorn, and httpx are installed only in the isolated CAD environment.
 
+## Milestone 3 status
+
+M3 adds a real 2D airfoil evaluator built on the M2 evaluator protocol:
+
+- isolated `fan-aero` env (Python 3.10 + conda-forge `libxfoil`);
+- per-station Reynolds numbers from RPM/radius/chord and an AoA sweep;
+- chord-normalized XFOIL coordinate files, called through `libxfoil.so`;
+- station polars (`CL`, `CD`, `CM`, `CLmax`, stall angle) with provenance;
+- 2D-only limitation — no fan-level performance or ranking.
+
+```bash
+conda create -y -n fan-aero --override-channels -c conda-forge \
+  "python=3.10" libxfoil
+
+# Pure preparation, no XFOIL:
+python3 fan_autoresearch/scripts/run_aero.py --dry-run
+
+# Real single-design evaluation:
+conda run -n fan-aero python fan_autoresearch/scripts/run_aero.py \
+  --config fan_autoresearch/configs/baseline_b0.json
+
+# Real libxfoil smoke test:
+conda run -n fan-aero python -m unittest \
+  fan_autoresearch.tests.test_integration_xfoil -v
+```
+
+Note: the conda package provides a library (`libxfoil.so`), not an `xfoil`
+command-line program; evaluation uses its C API via `ctypes`.
+
 ## Earlier standalone component (preserved)
 
 - `airfoil_classification.ipynb` is untouched.

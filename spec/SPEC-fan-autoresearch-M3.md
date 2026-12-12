@@ -30,8 +30,9 @@ Correct these now or approve them with the spec:
    conda-forge builds target Python 3.10, so a new env `fan-aero` with
    `python=3.10 libxfoil` is created; `fan-cad` and the notebook env are
    untouched. Source build is the fallback if the package fails.
-2. XFOIL is driven in **batch mode via subprocess**, with input decks and logs
-   written to the artifacts directory. No Python binding is required.
+2. The conda package provides `libxfoil.so` (C API), **not** an `xfoil` CLI.
+   The evaluator calls `xfoil_specal` via `ctypes` from the isolated env and
+   writes a per-point log. The CLI/subprocess route is not used.
 3. Air properties at 20 °C: kinematic viscosity `ν = 1.5e-5 m²/s`. Density is
    not needed for coefficients. Other values must be configurable and recorded.
 4. Reynolds number per radial station is `Re = (2π r RPM / 60) × chord / ν`.
@@ -63,8 +64,8 @@ Create the evaluator environment once (approval granted by D12):
 ```bash
 conda create -y -n fan-aero --override-channels -c conda-forge \
   "python=3.10" libxfoil
-conda run -n fan-aero xfoil --version 2>/dev/null || \
-  conda run -n fan-aero xfoil -? 2>&1 | head -5
+conda run -n fan-aero python -c \
+  "from fan_autoresearch.aero.xfoil_lib import library_path; print(library_path())"
 ```
 
 If that package cannot be used, build XFOIL from source into
@@ -90,7 +91,7 @@ Tests:
 
 ```bash
 PYTHONPATH=. python3 -m unittest discover -s fan_autoresearch/tests -p 'test_*.py'
-conda run -n fan-aero python -m pytest fan_autoresearch/tests -q
+conda run -n fan-aero python -m unittest fan_autoresearch.tests.test_integration_xfoil -v
 ```
 
 `--dry-run` must never invoke XFOIL and must emit deterministic Re/AoA values
@@ -103,7 +104,8 @@ fan_autoresearch/
   aero/
     __init__.py
     conditions.py              # Re, AoA sweep, air properties (pure)
-    xfoil_adapter.py           # Evaluator implementation + subprocess bridge
+    xfoil_adapter.py           # Evaluator implementation
+    xfoil_lib.py               # ctypes bridge to libxfoil.so
     coordinates.py             # write .dat section files from FanConfig
   configs/aero_b0.json         # operating conditions (defaults from this spec)
   scripts/run_aero.py          # single-design evaluator CLI
@@ -137,9 +139,9 @@ Behavior:
    `artifacts_dir`.
 2. Compute station Reynolds numbers from `conditions.py`; write an operating
    conditions JSON next to the coordinates.
-3. For each station and each AoA in the sweep, invoke XFOIL in batch mode to
-   obtain `CL`, `CD`, `CM` and a convergence flag. Capture stdout/stderr and the
-   polar output verbatim into log files.
+3. For each station and each AoA in the sweep, call `xfoil_specal` through
+   `libxfoil.so` to obtain `CL`, `CD`, `CM` and a convergence flag. Write a
+   per-point log with settings and result.
 4. Convert outputs to `EvaluationResult`:
    - `status = "pass"` only if all requested points converged and validation
      checks passed; otherwise `"fail"`.
@@ -149,8 +151,8 @@ Behavior:
      reference-case agreement.
    - `limitations` includes the 2D-only and no-fan-performance statement.
    - `failure_reason` lists failed check IDs and unconverged points.
-   - `provenance` records XFOIL version/path, command template, env name,
-     Python version, `Ncrit`, ν, Re/AoA settings, and file hashes.
+   - `provenance` records the `libxfoil.so` path, env name, Python version,
+     `Ncrit`, ν, Re/AoA settings, station file hashes, and convergence status.
 5. The evaluator never decides campaign decisions directly; the runner maps
    `status` to M2's valid/invalid rule.
 
