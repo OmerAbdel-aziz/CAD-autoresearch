@@ -1,10 +1,12 @@
-# Airfoil Self-Noise Classification with PyTorch
+# CAD-autoresearch — Autonomous Fan Engineering Research System
+
+*Origins: Airfoil Self-Noise Classification with PyTorch (the preserved notebook below).*
 
 **From NASA wind-tunnel data to a softmax classifier that predicts noise category — in one notebook.**
 
 > **Project status — this notebook is the starting point, not the final product.**
 > It is the original self-noise classification work, preserved intact. The
-> repository has since been upgraded into **[`fan_autoresearch`](fan_autoresearch/README.md)**,
+> repository has since been upgraded into **[`cad_autoresearch`](cad_autoresearch/README.md)**,
 > an autonomous fan engineering research system: parametric CAD → independent
 > evaluation → reproducible experiments → an AI research loop → human-approved
 > final design. The classifier remains a standalone earlier component; its
@@ -166,9 +168,9 @@ The softmax pattern scales from 3 classes to 10, 20, or 100 — the architecture
 
 ---
 
-## The upgrade: `fan_autoresearch` (main project)
+## The upgrade: `cad_autoresearch` (main project)
 
-[`fan_autoresearch/`](fan_autoresearch/README.md) is the **main project** in this
+[`cad_autoresearch/`](cad_autoresearch/README.md) is the **main project** in this
 repository. The notebook above remains the original, self-contained learning
 project; it is preserved unchanged and is not required to run the new system.
 

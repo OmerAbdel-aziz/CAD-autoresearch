@@ -1,6 +1,6 @@
 # Implementation Plan: Deterministic Experiment Engine (Milestone 2)
 
-Source spec: `spec/SPEC-fan-autoresearch-M2.md` (approved 2026-12-12)
+Source spec: `spec/SPEC-cad-autoresearch-M2.md` (approved 2026-12-12)
 Project plan: `tasks/PROJECT_PLAN.md`
 Archived M1 plan: `tasks/plan-M1.md`
 Status: ready for human review
@@ -10,7 +10,7 @@ Status: ready for human review
 Build M2 as five vertical slices: `design-space` → `experiment-store` →
 `evaluator-contract` → `campaign-runner` → `dashboard-prototype`. Every slice
 leaves the package runnable and testable. No LLM, CFD, acoustics, database, or
-production dashboard. `fan_autoresearch` remains the main/root project; the
+production dashboard. `cad_autoresearch` remains the main/root project; the
 earlier classifier is preserved and never used to score geometry.
 
 ## Architecture decisions
@@ -66,7 +66,7 @@ generalized entry point used by the runner.
   - Baseline values are read from `baseline_b0.json`, not duplicated; invalid
     schema/bounds raise `DesignSpaceError` with field paths.
   - Pure tests cover valid and invalid design-space files.
-- Verification: `python3 -m pytest fan_autoresearch/tests/test_design_space.py -v`
+- Verification: `python3 -m pytest cad_autoresearch/tests/test_design_space.py -v`
 - Files: `configs/design_space_b0.json`, `engine/design_space.py`,
   `tests/test_design_space.py`.
 
@@ -80,8 +80,8 @@ generalized entry point used by the runner.
     `sha256:4b784399…`.
   - Continuous non-integer parameters produce correct camber/thickness.
   - `designation` no longer affects geometry.
-- Verification: `python3 -m pytest fan_autoresearch/tests/test_airfoil.py
-  fan_autoresearch/tests/test_geometry.py -v` plus dry-run hash check.
+- Verification: `python3 -m pytest cad_autoresearch/tests/test_airfoil.py
+  cad_autoresearch/tests/test_geometry.py -v` plus dry-run hash check.
 - Files: `cad/airfoil.py`, `cad/blade.py`, `tests/test_airfoil.py`,
   `tests/test_geometry.py`.
 
@@ -95,8 +95,8 @@ generalized entry point used by the runner.
     test is replaced by label-semantics tests.
   - Mutating one parameter changes only that field plus derived stations/label.
   - Invalid generated configs raise `ConfigError` before CAD.
-- Verification: `python3 -m pytest fan_autoresearch/tests/test_parameters.py
-  fan_autoresearch/tests/test_design_space.py -v`
+- Verification: `python3 -m pytest cad_autoresearch/tests/test_parameters.py
+  cad_autoresearch/tests/test_design_space.py -v`
 - Files: `config.py`, `engine/design_space.py`, `tests/test_parameters.py`.
 
 ### Checkpoint A: Pure foundation
@@ -114,7 +114,7 @@ generalized entry point used by the runner.
 - Acceptance:
   - All spec fields recorded; B0 record untouched; writes are atomic.
   - Tests verify record round-trip and cleanup of temp files on failure.
-- Verification: `python3 -m pytest fan_autoresearch/tests/test_store.py -v`
+- Verification: `python3 -m pytest cad_autoresearch/tests/test_store.py -v`
 - Files: `engine/store.py`, `tests/test_store.py`.
 
 **Task 5: Query, resume, and idempotency** (S, depends on 4)
@@ -125,7 +125,7 @@ generalized entry point used by the runner.
   - Rerun skips completed/failed experiments; no duplicate records.
   - `resume` produces identical decisions and hashes; `--force` archives, never
     deletes.
-- Verification: `python3 -m pytest fan_autoresearch/tests/test_store.py -v`
+- Verification: `python3 -m pytest cad_autoresearch/tests/test_store.py -v`
 - Files: `engine/store.py`, `tests/test_store.py`.
 
 **Task 6: Evaluator protocol and geometry adapter** (S, no dependencies)
@@ -136,7 +136,7 @@ generalized entry point used by the runner.
   - Fake evaluator and `GeometryEvaluator` both satisfy the protocol.
   - Status, measurements, limitations, provenance, and failure reason map
     correctly from the validation report.
-- Verification: `python3 -m pytest fan_autoresearch/tests/test_evaluator.py -v`
+- Verification: `python3 -m pytest cad_autoresearch/tests/test_evaluator.py -v`
 - Files: `engine/evaluator.py`, `tests/test_evaluator.py`.
 
 ### Checkpoint B: Store + evaluator
@@ -154,8 +154,8 @@ generalized entry point used by the runner.
   - Exactly 15 candidates; sorted parameter IDs; low before high; generated
     hypothesis text is deterministic.
   - Dry run emits configs, hashes, and config-level validity with no FreeCAD.
-- Verification: `python3 fan_autoresearch/scripts/run_campaign.py --dry-run`
-  and `python3 -m pytest fan_autoresearch/tests/test_campaign.py -v`
+- Verification: `python3 cad_autoresearch/scripts/run_campaign.py --dry-run`
+  and `python3 -m pytest cad_autoresearch/tests/test_campaign.py -v`
 - Files: `engine/campaign.py`, `scripts/run_campaign.py`,
   `tests/test_campaign.py`.
 
@@ -167,7 +167,7 @@ generalized entry point used by the runner.
   - B0 artifacts keep their paths; 45/45 checks; hash unchanged.
   - `generate_design` emits the same artifact set into caller-provided dirs.
 - Verification: full FreeCAD integration test for B0 and
-  `validate_baseline.py --report fan_autoresearch/exports/B0/validation.json`.
+  `validate_baseline.py --report cad_autoresearch/exports/B0/validation.json`.
 - Files: `cad/generator.py`, `tests/test_integration_freecad.py`.
 
 **Task 9: Campaign execution, failures, and report** (M, depends on 5, 6, 7, 8)
@@ -200,7 +200,7 @@ generalized entry point used by the runner.
   - Endpoints list campaigns/experiments and expose artifact paths.
   - Run endpoint starts a campaign in a background task; no DB/auth/deployment.
   - FastAPI TestClient tests pass (httpx in the CAD env).
-- Verification: `python3 -m pytest fan_autoresearch/tests/test_dashboard.py -v`
+- Verification: `python3 -m pytest cad_autoresearch/tests/test_dashboard.py -v`
 - Files: `dashboard/__init__.py`, `dashboard/server.py`,
   `scripts/serve_dashboard.py`, `tests/test_dashboard.py`.
 
@@ -213,7 +213,7 @@ generalized entry point used by the runner.
   - UI lists experiments and follows artifact links; run button triggers the
     API and status updates.
   - Static file and TestClient smoke tests pass.
-- Verification: `python3 -m pytest fan_autoresearch/tests/test_dashboard.py -v`
+- Verification: `python3 -m pytest cad_autoresearch/tests/test_dashboard.py -v`
   and a manual local check at `http://localhost:8765`.
 - Files: `dashboard/static/index.html`, `dashboard/static/app.js`,
   `tests/test_dashboard.py`.

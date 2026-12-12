@@ -1,11 +1,11 @@
-# Implementation Plan: Fan Autoresearch CAD Foundation (Milestone 1)
+# Implementation Plan: CAD-autoresearch CAD Foundation (Milestone 1)
 
-Source spec: `spec/SPEC-fan-autoresearch-M1.md`
+Source spec: `spec/SPEC-cad-autoresearch-M1.md`
 Status: complete — M1 closed 2026-12-12 (75/75 tests with FreeCAD; 45/45 validation checks).
 
 ## Overview
 
-Add a self-contained `fan_autoresearch/` package that turns the B0 JSON
+Add a self-contained `cad_autoresearch/` package that turns the B0 JSON
 configuration into validated NACA 4412 sections, a five-blade rotor with hub, a
 simplified square housing, FreeCAD geometry validation, and reproducible CAD
 exports. The existing notebook and README stay untouched except for an appended
@@ -43,7 +43,7 @@ pointer to the new module.
   - Acceptance: Existing files unchanged; spec and plan committed to the
     working tree only (no git commit).
   - Verify: `git status` shows only new `spec/` and `tasks/` files.
-  - Files: `spec/SPEC-fan-autoresearch-M1.md`, `tasks/plan-M1.md`,
+  - Files: `spec/SPEC-cad-autoresearch-M1.md`, `tasks/plan-M1.md`,
     `tasks/todo-M1.md`.
 
 ### Phase 1: Environment and pure-Python foundation
@@ -52,32 +52,32 @@ pointer to the new module.
   - Acceptance: Reports WSL, distro, Python, FreeCAD binaries, module import,
     WSLg/display, and recommended install command; works without FreeCAD.
   - Verify: `python3 .../check_environment.py` and `--json`.
-  - Files: `fan_autoresearch/scripts/check_environment.py`,
-    `fan_autoresearch/cad/freecad_runtime.py`.
+  - Files: `cad_autoresearch/scripts/check_environment.py`,
+    `cad_autoresearch/cad/freecad_runtime.py`.
 
 - [x] Task 2: Implement B0 JSON + parameter loader/validator.
   - Acceptance: Required fields, finite numeric ranges, blade count, frame/duct/
     rotor/hub consistency, station interpolation, tip clearance, and minimum
     thickness are checked; invalid configs raise `ConfigError` with field paths.
   - Verify: `test_parameters.py`.
-  - Files: `fan_autoresearch/config.py`,
-    `fan_autoresearch/configs/baseline_b0.json`,
-    `fan_autoresearch/tests/test_parameters.py`.
+  - Files: `cad_autoresearch/config.py`,
+    `cad_autoresearch/configs/baseline_b0.json`,
+    `cad_autoresearch/tests/test_parameters.py`.
 
 - [x] Task 3: Implement NACA 4-digit airfoil generator.
   - Acceptance: NACA 4412, symmetric 0012, LE/TE behavior, closed TE, cosine
     spacing, chord scaling, deterministic duplicate-free outline.
   - Verify: `test_airfoil.py`.
-  - Files: `fan_autoresearch/cad/airfoil.py`,
-    `fan_autoresearch/tests/test_airfoil.py`.
+  - Files: `cad_autoresearch/cad/airfoil.py`,
+    `cad_autoresearch/tests/test_airfoil.py`.
 
 - [x] Task 4: Implement radial stations and blade section transforms.
   - Acceptance: Five stations interpolate exactly; every section point has
     constant radius; pitch mapping matches the documented basis; five blades
     are spaced 72°; section point counts/order are identical.
   - Verify: `test_geometry.py` (pure tests).
-  - Files: `fan_autoresearch/cad/blade.py`,
-    `fan_autoresearch/tests/test_geometry.py`.
+  - Files: `cad_autoresearch/cad/blade.py`,
+    `cad_autoresearch/tests/test_geometry.py`.
 
 ### Checkpoint A: Pure foundation
 
@@ -92,19 +92,19 @@ pointer to the new module.
   - Acceptance: One valid solid per blade; consistent section orientation;
     loft failure names the station; fallback strategy documented.
   - Verify: integration test builds a blade and checks `isValid()`, volume > 0.
-  - Files: `fan_autoresearch/cad/blade.py`, integration tests.
+  - Files: `cad_autoresearch/cad/blade.py`, integration tests.
 
 - [x] Task 6: Build hub + fuse five blades into one rotor.
   - Acceptance: Five identical blades; one connected valid solid; rotor axis
     +Z; volume and max radius measured.
   - Verify: integration test.
-  - Files: `fan_autoresearch/cad/rotor.py`, integration tests.
+  - Files: `cad_autoresearch/cad/rotor.py`, integration tests.
 
 - [x] Task 7: Build simplified housing.
   - Acceptance: 40 x 40 x 10 mm box minus 38 mm through-hole; one valid solid;
     duct radius measured from cylindrical face.
   - Verify: integration test.
-  - Files: `fan_autoresearch/cad/housing.py`, integration tests.
+  - Files: `cad_autoresearch/cad/housing.py`, integration tests.
 
 ### Checkpoint B: FreeCAD geometry
 
@@ -119,24 +119,24 @@ pointer to the new module.
   - Acceptance: Config, solid, bbox, volume, thickness, clearance, interference
     checks produce structured pass/fail entries with measured values.
   - Verify: integration test on B0.
-  - Files: `fan_autoresearch/evaluation/*.py`.
+  - Files: `cad_autoresearch/evaluation/*.py`.
 
 - [x] Task 9: Implement generator orchestration and exports.
   - Acceptance: FCStd, STEP (assembly + separate), STL, validation.json,
     preview.png, experiment record; every file verified readable/non-empty.
   - Verify: integration test and `validate_baseline.py`.
-  - Files: `fan_autoresearch/cad/generator.py`,
-    `fan_autoresearch/scripts/generate_baseline.py`,
-    `fan_autoresearch/scripts/validate_baseline.py`,
-    `fan_autoresearch/evaluation/report.py`.
+  - Files: `cad_autoresearch/cad/generator.py`,
+    `cad_autoresearch/scripts/generate_baseline.py`,
+    `cad_autoresearch/scripts/validate_baseline.py`,
+    `cad_autoresearch/evaluation/report.py`.
 
 - [x] Task 10: Add experiment metadata foundation.
   - Acceptance: `experiments/B0/experiment.json` has experiment id, parent,
     hypothesis, parameters, generator version, geometry hash, solver config,
     validation status, metrics, decision, failure reason.
   - Verify: integration test reads and asserts fields.
-  - Files: `fan_autoresearch/experiments/B0/experiment.json`,
-    `fan_autoresearch/evaluation/report.py`.
+  - Files: `cad_autoresearch/experiments/B0/experiment.json`,
+    `cad_autoresearch/evaluation/report.py`.
 
 ### Checkpoint C: End-to-end B0
 
@@ -147,12 +147,12 @@ pointer to the new module.
 
 ### Phase 4: Documentation and review
 
-- [x] Task 11: Write `fan_autoresearch/README.md` and append a short pointer to
+- [x] Task 11: Write `cad_autoresearch/README.md` and append a short pointer to
   the existing root README.
   - Acceptance: WSL/conda install, generation, validation, test commands,
     assumptions, limitations, and export locations documented.
   - Verify: Follow the documented commands from a clean shell.
-  - Files: `fan_autoresearch/README.md`, `README.md` (append only).
+  - Files: `cad_autoresearch/README.md`, `README.md` (append only).
 
 - [x] Task 12: Review, run full test suite, inspect exports, report limitations.
   - Acceptance: No hidden failures; skipped FreeCAD tests are labeled

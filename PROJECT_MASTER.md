@@ -29,8 +29,10 @@ AI proposes → CAD generator creates → engineering tools evaluate
 → human approves the final design
 ```
 
-**Project identity:** the repository's main project is **`fan_autoresearch`** —
-the autonomous fan engineering research system. The earlier
+**Project identity:** the repository's main project is **CAD-autoresearch**
+(package `cad_autoresearch`) — the autonomous fan engineering research system.
+It was renamed from `fan_autoresearch` on 2026-12-12; the geometry hash keeps
+the legacy namespace so B0's recorded hash remains unchanged. The earlier
 `airfoil_classification.ipynb` was a **standalone, built-and-tested component**
 and a step toward this system; it remains preserved and is explicitly **not** an
 evaluator of new geometry. We are now heading toward the full system, not away
@@ -76,10 +78,10 @@ Central principles:
 
 | Role | Path | Status | Meaning |
 |---|---|---|---|
-| **Main system** | `fan_autoresearch/` | **M1, M2 and M3 complete and cleanly closed (2026-12-12)** | The autonomous fan research system being built here. |
+| **Main system** | `cad_autoresearch/` | **M1, M2 and M3 complete and cleanly closed (2026-12-12)** | The autonomous fan research system being built here. |
 | **Earlier standalone component** | `airfoil_classification.ipynb`, `README.md` | **Preserved, untouched** | A built-and-tested self-noise classifier that was a step toward the main system; not a geometry evaluator. |
 
-`fan_autoresearch` is the root project. The classifier is an earlier component
+`cad_autoresearch` is the root project. The classifier is an earlier component
 of the same effort, not a separate project (§1).
 
 Rules for the original layer:
@@ -98,8 +100,8 @@ Git state (verified 2026-12-12):
   - `cb3b237` docs: close out M1 with verified status and corrected commands
   - `e691d00` docs: add whole-project plan for M1 close-out through M7
 - This handoff update is committed immediately after those.
-- `fan_autoresearch/exports/` and archived runs are ignored; the small
-  `fan_autoresearch/experiments/B0/experiment.json` record is tracked.
+- `cad_autoresearch/exports/` and archived runs are ignored; the small
+  `cad_autoresearch/experiments/B0/experiment.json` record is tracked.
 
 ---
 
@@ -125,7 +127,7 @@ Initial physical problem: **small axial electronics cooling fan**.
 | Rotor axis | global +Z; rotor plane XY; blades at 72° |
 | Nominal tip clearance | 1.0 mm |
 
-Radial stations (verified in `fan_autoresearch/configs/baseline_b0.json`):
+Radial stations (verified in `cad_autoresearch/configs/baseline_b0.json`):
 
 | Station | Radius (mm) | Chord (mm) | Pitch (°) |
 |---|---:|---:|---:|
@@ -241,7 +243,7 @@ Both are reported; B0 is **not** silently altered.
 - **FreeCAD import caveat:** the env's plain `python` needs
   `PYTHONPATH=/home/omer/miniconda3/envs/fan-cad/lib`; `freecadcmd` works
   directly. `conda run -n fan-cad python …` **fails** to import FreeCAD.
-- `.gitignore` excludes `fan_autoresearch/exports/` (~31 MB including the
+- `.gitignore` excludes `cad_autoresearch/exports/` (~31 MB including the
   archived run), caches, and notebook runtime output; the experiment record is
   tracked.
 
@@ -311,12 +313,12 @@ Still open for the project:
 PROJECT_MASTER.md                     ← this handoff
 README.md                             ← original project (append-only edits allowed)
 airfoil_classification.ipynb          ← DO NOT EDIT
-spec/SPEC-fan-autoresearch-M1.md      ← M1 spec (implemented; close-out recorded)
+spec/SPEC-cad-autoresearch-M1.md      ← M1 spec (implemented; close-out recorded)
 tasks/plan-M1.md, tasks/todo-M1.md    ← archived M1 plan/checklists (complete)
 tasks/plan.md, tasks/todo.md          ← active M2 plan and task list
 tasks/PROJECT_PLAN.md                 ← whole-project plan M1–M7 + decision register
 
-fan_autoresearch/
+cad_autoresearch/
   __init__.py                         ← version 0.1.0, GENERATOR_NAME
   config.py                           ← dataclasses + validation (stdlib only)
   configs/baseline_b0.json            ← single source of truth for B0
@@ -356,7 +358,7 @@ fan_autoresearch/
 ### Reusable interface (keep it stable)
 
 ```python
-from fan_autoresearch.cad.generator import generate_baseline
+from cad_autoresearch.cad.generator import generate_baseline
 
 result = generate_baseline(
     config_path, output_dir, experiments_dir,
@@ -441,7 +443,7 @@ Still to write with M2/M3/M4 specs:
 
 ### Step 1 — DEFINE M2 ✅ complete (2026-12-12)
 
-- M2 spec approved at `spec/SPEC-fan-autoresearch-M2.md`.
+- M2 spec approved at `spec/SPEC-cad-autoresearch-M2.md`.
 - Design space, mutation, store, evaluator contract, OFAT rule, dashboard
   prototype, and boundaries are specified.
 
@@ -464,7 +466,7 @@ Still to write with M2/M3/M4 specs:
 
 ### Next — M4 specification
 
-- Write `spec/SPEC-fan-autoresearch-M4.md`: full-fan CFD with OpenFOAM-class
+- Write `spec/SPEC-cad-autoresearch-M4.md`: full-fan CFD with OpenFOAM-class
   evaluation, mesh independence, convergence criteria, validation reference,
   and the same evaluator contract.
 - Resolve the CFD environment route and validation reference before M4 code.
@@ -504,7 +506,7 @@ Still requiring human input:
 11. **Dashboard (D18).** A local prototype is built in M2; the production live
     dashboard is specified in M7, letting the user run experiments and see CAD
     artifacts and the whole experiment process.
-12. **Project identity (D19).** `fan_autoresearch` is the **main/root project**;
+12. **Project identity (D19).** `cad_autoresearch` is the **main/root project**;
     the earlier airfoil-noise classifier is a standalone, built-and-tested
     component and a step toward it, preserved and not a geometry evaluator. No
     file moves are approved; the notebook stays at its current path for now.
@@ -536,38 +538,38 @@ git status --short
 git log --oneline -3
 
 # 2. Pure tests (no FreeCAD; 13 expected skips)
-PYTHONPATH=. python3 -m unittest discover -s fan_autoresearch/tests -p 'test_*.py'
+PYTHONPATH=. python3 -m unittest discover -s cad_autoresearch/tests -p 'test_*.py'
 
 # 3. Pure dry run (no FreeCAD)
-python3 fan_autoresearch/scripts/generate_baseline.py --dry-run
+python3 cad_autoresearch/scripts/generate_baseline.py --dry-run
 
 # 4. Environment report (needs the FreeCAD lib on PYTHONPATH)
 PYTHONPATH=/home/omer/miniconda3/envs/fan-cad/lib \
   /home/omer/miniconda3/envs/fan-cad/bin/python \
-  fan_autoresearch/scripts/check_environment.py
+  cad_autoresearch/scripts/check_environment.py
 
 # 5. Full suite with FreeCAD + FastAPI + libxfoil (155 expected passes, ~5.5 min)
 PYTHONPATH=/home/omer/miniconda3/envs/fan-cad/lib \
-  /home/omer/miniconda3/envs/fan-cad/bin/python -m pytest fan_autoresearch/tests -v
+  /home/omer/miniconda3/envs/fan-cad/bin/python -m pytest cad_autoresearch/tests -v
 
 # 6. Campaign dry run (pure, no FreeCAD):
-python3 fan_autoresearch/scripts/run_campaign.py --dry-run
+python3 cad_autoresearch/scripts/run_campaign.py --dry-run
 
 # 7. Full geometry-only campaign (writes to explicit dirs):
 PYTHONPATH=/home/omer/miniconda3/envs/fan-cad/lib \
   /home/omer/miniconda3/envs/fan-cad/bin/python \
-  fan_autoresearch/scripts/run_campaign.py --campaign C1
+  cad_autoresearch/scripts/run_campaign.py --campaign C1
 
 # 8. Local dashboard prototype:
 PYTHONPATH=/home/omer/miniconda3/envs/fan-cad/lib \
   /home/omer/miniconda3/envs/fan-cad/bin/python \
-  fan_autoresearch/scripts/serve_dashboard.py --port 8765
+  cad_autoresearch/scripts/serve_dashboard.py --port 8765
 
 # 9. Aero dry run (pure, no XFOIL):
-python3 fan_autoresearch/scripts/run_aero.py --dry-run
+python3 cad_autoresearch/scripts/run_aero.py --dry-run
 
 # 10. Real 2D evaluation (isolated fan-aero env):
-conda run -n fan-aero python fan_autoresearch/scripts/run_aero.py
+conda run -n fan-aero python cad_autoresearch/scripts/run_aero.py
 ```
 
 ### Regenerate B0 safely (already done at close-out; future runs still need approval)
@@ -575,7 +577,7 @@ conda run -n fan-aero python fan_autoresearch/scripts/run_aero.py
 ```bash
 PYTHONPATH=/home/omer/miniconda3/envs/fan-cad/lib \
   /home/omer/miniconda3/envs/fan-cad/bin/python \
-  fan_autoresearch/scripts/generate_baseline.py --force
+  cad_autoresearch/scripts/generate_baseline.py --force
 ```
 
 `--force` archives the existing export **and** experiment directories under a
@@ -585,7 +587,7 @@ UTC timestamp; nothing is deleted.
 
 ```bash
 # Close-out regenerated the artifacts; expect the current key to be present.
-grep -R "min_measured_section_thickness_mm" fan_autoresearch/exports/B0/validation.json
+grep -R "min_measured_section_thickness_mm" cad_autoresearch/exports/B0/validation.json
 # If absent → artifacts are stale → regenerate only with approval.
 ```
 
@@ -608,7 +610,7 @@ resume, replaceable evaluator protocol, OFAT campaign runner with preserved
 failures, and a local FastAPI dashboard prototype. M3 adds a real XFOIL-backed
 2D evaluator in the isolated `fan-aero` env, per-station Reynolds numbers, an AoA
 sweep, validation cases, and honest low-Re failure preservation. The full suite
-passes 155 tests. `fan_autoresearch` is the main/root project, with the earlier
+passes 155 tests. `cad_autoresearch` is the main/root project, with the earlier
 classifier preserved as a standalone component and never used as an evaluator.
 The correct next move is to **write the M4 spec** (full-fan CFD, mesh independence,
 convergence, validation reference) after resolving the CFD environment route —

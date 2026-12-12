@@ -1,7 +1,7 @@
 # Milestone 2 Task List
 
 Status: ready for human review. Source: `tasks/plan.md`,
-`spec/SPEC-fan-autoresearch-M2.md` (approved).
+`spec/SPEC-cad-autoresearch-M2.md` (approved).
 
 ## Phase 1 — Design space and mutation
 

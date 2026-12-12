@@ -53,7 +53,7 @@ Status: complete — M1 closed 2026-12-12. All tasks and checkpoints verified.
 
 ## Phase 4 — Documentation and review
 
-- [x] `fan_autoresearch/README.md`.
+- [x] `cad_autoresearch/README.md`.
 - [x] Append pointer to root README.
 - [x] Full test run.
 - [x] Artifact inspection.

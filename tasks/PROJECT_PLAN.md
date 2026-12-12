@@ -2,7 +2,7 @@
 
 Status: draft for human review
 Date: 2026-12-12
-Sources: `PROJECT_MASTER.md`, `spec/SPEC-fan-autoresearch-M1.md`
+Sources: `PROJECT_MASTER.md`, `spec/SPEC-cad-autoresearch-M1.md`
 Scope: M1 close-out through M7, including cross-cutting architecture and decision gates
 
 This is the project-level plan. It deliberately stops at milestone-level
@@ -27,7 +27,7 @@ configuration, a hypothesis, an evaluation with provenance, a decision, and a
 lineage. Failures are preserved. The evaluator is independent of the proposer.
 The LLM is a replaceable component, not the source of truth.
 
-**Project identity:** the main/root project is `fan_autoresearch`. The earlier
+**Project identity:** the main/root project is `cad_autoresearch`. The earlier
 airfoil-noise classifier was a standalone, built-and-tested component — a step
 toward this full system — and is preserved, not a geometry evaluator (D19).
 
@@ -102,7 +102,7 @@ Resolved decisions from the 2026-12-12 planning pass:
 | D5 | Canonical FreeCAD invocation is the environment's `python` with `PYTHONPATH=<env>/lib`; `freecadcmd` is a documented generator fallback. | **Decided** | Verified on this machine; `conda run -n fan-cad python` cannot import FreeCAD. |
 | D6 | Git policy: ignore regenerable exports and archived runs; track the small experiment records; commit in logical chunks; no push. | **Decided** | Keeps history reviewable and artifacts reproducible. |
 | D18 | A **dashboard prototype** that can **run experiments** and show CAD artifacts/process state is built in **M2**; the production live dashboard is specified and delivered in the **M7 spec**. The M2 runner/store stay callable as a clean API so M7 can build on them. | **Decided (2026-12-12)** | User wants early hands-on access; full production dashboard stays at final stage. |
-| D19 | `fan_autoresearch` is the **main/root project**. The earlier airfoil-noise classifier is a standalone, built-and-tested component and a step toward this system — preserved, and not a geometry evaluator. No file moves are approved; notebook stays at its current path. | **Decided (2026-12-12)** | User direction: head toward the full fan system, not rename it after the classifier. |
+| D19 | `cad_autoresearch` is the **main/root project**. The earlier airfoil-noise classifier is a standalone, built-and-tested component and a step toward this system — preserved, and not a geometry evaluator. No file moves are approved; notebook stays at its current path. | **Decided (2026-12-12)** | User direction: head toward the full fan system, not rename it after the classifier. |
 
 Decisions intentionally deferred to milestone specs:
 
@@ -528,7 +528,7 @@ Later gates:
 M3 is complete and G3 is passed. The next actions are:
 
 1. **Resolve the CFD environment route and M4 validation reference.**
-2. **Write `spec/SPEC-fan-autoresearch-M4.md`** — full-fan CFD with mesh
+2. **Write `spec/SPEC-cad-autoresearch-M4.md`** — full-fan CFD with mesh
    independence, convergence criteria, validation, and the same evaluator
    contract.
 3. **Plan and build M4** only after its spec is approved.

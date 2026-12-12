@@ -1,6 +1,6 @@
 # Implementation Plan: 2D Airfoil Evaluation (Milestone 3)
 
-Source spec: `spec/SPEC-fan-autoresearch-M3.md` (approved 2026-12-12)
+Source spec: `spec/SPEC-cad-autoresearch-M3.md` (approved 2026-12-12)
 Archived plans: `tasks/plan-M1.md`, `tasks/plan-M2.md`
 Status: ready for implementation
 
@@ -50,14 +50,14 @@ verify + G3 (Task 7)
 
 - Acceptance: Re per station matches computed values (~2199 root, ~3456 tip for
   B0); AoA sweep is deterministic; invalid air properties raise clear errors.
-- Verify: `python3 -m unittest fan_autoresearch.tests.test_aero_conditions -v`
+- Verify: `python3 -m unittest cad_autoresearch.tests.test_aero_conditions -v`
 - Files: `aero/conditions.py`, `configs/aero_b0.json`, `tests/test_aero_conditions.py`.
 
 **Task 2: Station coordinate writer** (S, depends on 1)
 
 - Acceptance: five `.dat` files from config; profile geometry matches M1 golden
   NACA values; file hashes are deterministic; no FreeCAD needed.
-- Verify: `python3 -m unittest fan_autoresearch.tests.test_aero_coordinates -v`
+- Verify: `python3 -m unittest cad_autoresearch.tests.test_aero_coordinates -v`
 - Files: `aero/coordinates.py`, `scripts/run_aero.py` (dry-run), tests.
 
 **Task 3: XFOIL adapter with fake runner** (M, depends on 2)
@@ -65,7 +65,7 @@ verify + G3 (Task 7)
 - Acceptance: satisfies `Evaluator` protocol; fake polar text parses to CL/CD/CM;
   provenance, checks, limitations, and failure reasons populated; unconverged
   points fail rather than being dropped.
-- Verify: `python3 -m unittest fan_autoresearch.tests.test_xfoil_adapter -v`
+- Verify: `python3 -m unittest cad_autoresearch.tests.test_xfoil_adapter -v`
 - Files: `aero/xfoil_adapter.py`, `aero/__init__.py`, tests.
 
 ### Checkpoint A — Pure aero foundation
@@ -76,7 +76,7 @@ verify + G3 (Task 7)
 
 - Acceptance: XFOIL executable available in isolated env; version recorded;
   integration test runs one B0 station and skips clearly if unavailable.
-- Verify: `conda run -n fan-aero python -m pytest fan_autoresearch/tests/test_integration_xfoil.py -q`
+- Verify: `conda run -n fan-aero python -m pytest cad_autoresearch/tests/test_integration_xfoil.py -q`
 - Files: `tests/test_integration_xfoil.py`, docs for env bootstrap.
 
 **Task 5: Runner `--evaluator` flag** (S, depends on 3, 4)

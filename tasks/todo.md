@@ -1,7 +1,7 @@
 # Milestone 3 Task List
 
 Status: ready for implementation. Source: `tasks/plan.md`,
-`spec/SPEC-fan-autoresearch-M3.md` (approved).
+`spec/SPEC-cad-autoresearch-M3.md` (approved).
 
 ## Phase 1 — Pure aero foundation
 

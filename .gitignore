@@ -1,8 +1,8 @@
 # Generated CAD exports (large binaries; regenerate from config)
-fan_autoresearch/exports/
+cad_autoresearch/exports/
 
 # Archived runs (retained on disk, not versioned)
-fan_autoresearch/**/*.backup.*
+cad_autoresearch/**/*.backup.*
 
 # Python bytecode / caches
 __pycache__/
