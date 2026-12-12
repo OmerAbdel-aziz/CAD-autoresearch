@@ -1,10 +1,10 @@
 # fan_autoresearch — parametric fan CAD foundation
 
-This package is the deterministic CAD foundation for a future autonomous fan
-design experiment loop. It is the **next generation (V2) of this same airfoil
-self-noise project**: `airfoil_classification.ipynb` remains V1, preserved and
-untouched. The V1 classifier is **not** a geometry evaluator, and its environment,
-data, and model are not modified.
+This package is the **main project** in this repository: an autonomous fan
+design research system. The earlier `airfoil_classification.ipynb` was a
+standalone, built-and-tested component and a step toward this full system; it is
+preserved and untouched. The classifier is **not** a geometry evaluator, and its
+environment, data, and model are not modified.
 
 ## Milestone 1 status
 
@@ -23,7 +23,7 @@ baseline_b0.json
 The classifier is **not** an aerodynamic evaluator. Nothing in this module
 claims that B0 is quiet, efficient, optimized, or manufacturable.
 
-## Existing project preservation
+## Earlier standalone component (preserved)
 
 - `airfoil_classification.ipynb` is untouched.
 - The classifier environment is not modified.

@@ -27,9 +27,9 @@ configuration, a hypothesis, an evaluation with provenance, a decision, and a
 lineage. Failures are preserved. The evaluator is independent of the proposer.
 The LLM is a replaceable component, not the source of truth.
 
-**Project identity:** this plan continues the *same* airfoil self-noise project.
-`fan_autoresearch/` is **V2** of that work; the original classifier notebook is
-**V1**, preserved and explicitly not a geometry evaluator (D19).
+**Project identity:** the main/root project is `fan_autoresearch`. The earlier
+airfoil-noise classifier was a standalone, built-and-tested component — a step
+toward this full system — and is preserved, not a geometry evaluator (D19).
 
 **Non-goals:** prompt-to-CAD, black-box optimization, a surrogate trained on the
 existing classifier, or any claim that geometry validity equals performance.
@@ -101,8 +101,8 @@ Resolved decisions from the 2026-12-12 planning pass:
 | D4 | M1 close-out is authorized and complete. | **Decided** | Unblocks M2. |
 | D5 | Canonical FreeCAD invocation is the environment's `python` with `PYTHONPATH=<env>/lib`; `freecadcmd` is a documented generator fallback. | **Decided** | Verified on this machine; `conda run -n fan-cad python` cannot import FreeCAD. |
 | D6 | Git policy: ignore regenerable exports and archived runs; track the small experiment records; commit in logical chunks; no push. | **Decided** | Keeps history reviewable and artifacts reproducible. |
-| D18 | A **live dashboard** where the user can **run experiments** and see CAD artifacts and the whole experiment process is deferred to the **M7 spec**, not implemented in M2–M6. M2 keeps its runner/store API headless and UI-agnostic so M7 can drive it. | **Decided (2026-12-12)** | Final-stage visibility and control belong with final review; M2 stays free of UI/database dependencies. |
-| D19 | `fan_autoresearch/` is an **upgrade (V2) of the same airfoil self-noise classification project**, not a separate project. V1 notebook stays preserved; the classifier remains non-authoritative for new geometry. User chose **unified code layout** over lineage-only framing; the concrete package structure needs approval before any file moves. | **Decided (2026-12-12)** | User direction; keeps project continuity while preserving evaluator independence. |
+| D18 | A **dashboard prototype** that can **run experiments** and show CAD artifacts/process state is built in **M2**; the production live dashboard is specified and delivered in the **M7 spec**. The M2 runner/store stay callable as a clean API so M7 can build on them. | **Decided (2026-12-12)** | User wants early hands-on access; full production dashboard stays at final stage. |
+| D19 | `fan_autoresearch` is the **main/root project**. The earlier airfoil-noise classifier is a standalone, built-and-tested component and a step toward this system — preserved, and not a geometry evaluator. No file moves are approved; notebook stays at its current path. | **Decided (2026-12-12)** | User direction: head toward the full fan system, not rename it after the classifier. |
 
 Decisions intentionally deferred to milestone specs:
 
@@ -174,6 +174,10 @@ lineage, and a valid/invalid decision. No LLM, CFD, or acoustics.
    ordering, failure preservation, and a campaign report.
 6. **Decision rule** — valid if all geometry checks pass; invalid otherwise.
    Every valid candidate is retained; no candidate is called "best."
+7. **Dashboard prototype** — a minimal local UI that launches campaigns through
+   the runner API, shows progress/decisions/failures, and displays CAD artifacts
+   (preview PNG, validation.json, experiment records). Prototype only; the
+   production dashboard stays in M7. No new dependency without approval.
 
 **Exit criteria (G2):**
 
@@ -182,14 +186,18 @@ lineage, and a valid/invalid decision. No LLM, CFD, or acoustics.
   promoted.
 - Re-running the same campaign yields identical decisions and geometry hashes.
 - An interrupted campaign resumes without duplicating or losing records.
+- The dashboard prototype can launch a campaign and display artifacts and
+  process state through the headless runner/store API.
 - The report separates measured values from assumptions and says explicitly that
   no aerodynamic ranking was performed.
-- No LLM, CFD, acoustic, dashboard, or database dependency was added.
+- No LLM, CFD, acoustic, database, or production-dashboard dependency was
+  added; the M2 dashboard is a local prototype only.
 - Pure tests pass without FreeCAD; integration tests pass or skip honestly.
 
-**Rough effort:** 4–6 focused sessions.
+**Rough effort:** 6–9 focused sessions (includes the dashboard prototype).
 **Primary risks:** derived-field drift, store schema churn, OFAT's inability to
-detect interactions, and the temptation to call a geometric margin "performance."
+detect interactions, the temptation to call a geometric margin "performance,"
+and dashboard scope growing beyond a prototype.
 
 **OFAT proposal for the M2 spec:** baseline plus two levels for each of the seven
 parameters = 15 experiments. This is a screening campaign, not optimization.
@@ -369,10 +377,10 @@ review, and human approval.
 3. Structural and manufacturing assessment under the approved process
    assumptions (D17), or explicit unresolved gaps.
 4. Risk register and sign-off record.
-5. **Live dashboard** — specified and delivered in the M7 spec: a user-visible
-   view of the CAD artifacts and the whole experiment process, with the ability
-   to **run experiments through it** by calling the headless runner/store API
-   built in M2 (D18).
+5. **Live dashboard** — specified and delivered in the M7 spec, building on the
+   M2 prototype: a user-visible view of the CAD artifacts and the whole
+   experiment process, with the ability to **run experiments through it** by
+   calling the headless runner/store API built in M2 (D18).
 
 **Exit criteria (G7):**
 
@@ -483,6 +491,7 @@ not start without an approved core-hour cap.
 | Reproducibility drift across tool versions | Medium | Medium | Record tool versions; pin environments; document hash scope; keep archived artifacts. | Same config produces a different hash on another machine. |
 | FreeCAD/XFOIL/OpenFOAM environment fragility | Medium | High | Isolated envs; environment check scripts; documented invocations; CI-style smoke tests. | A documented command fails on a clean shell. |
 | Small campaign overfits or misleads | Medium | High | State OFAT limits; preserve failures; no "best" claim before M3; expand design space only with evidence. | Report implies a global optimum from 15 experiments. |
+| Dashboard prototype grows into a full product in M2 | Medium | Medium | Prototype boundary: local UI over the headless API, no DB/auth/deployment; production dashboard stays in M7; approve any new dependency. | UI work becomes a second subsystem in M2. |
 | Scope creep into manufacturing/CAD detail | Medium | Medium | Keep M1 housing simplified; defer fillets/mounting to M7; label all unvalidated features. | A milestone adds cosmetic CAD work. |
 | Human gate becomes the bottleneck | Low | Medium | Batch gate reviews; provide evidence packs; keep decisions explicit in the register. | A milestone waits on an unanswered decision. |
 
@@ -525,7 +534,8 @@ Later gates:
    - OFAT strategy and experiment budget;
    - valid/invalid decision rule and report contents;
    - determinism and idempotency requirements;
-   - explicit boundaries: no LLM, CFD, acoustics, dashboard, or database.
+   - explicit boundaries: no LLM, CFD, acoustics, database, or production
+     dashboard; a local dashboard prototype is in scope.
 3. **Write the M2 task breakdown** (`tasks/plan.md` or a milestone-specific plan)
    with acceptance criteria, verification commands, and checkpoints.
 4. **Build M2 in vertical slices:** design-space + mutation; store + resume;
@@ -541,7 +551,8 @@ No implementation starts until the M2 spec is approved.
 - It does not prescribe M3–M7 implementation tasks before their specs exist.
 - It does not promise aerodynamic, acoustic, or efficiency improvements.
 - It does not use the classifier as an evaluator.
-- It does not introduce LLM, CFD, acoustic, or dashboard dependencies into M2.
+- It does not introduce LLM, CFD, acoustic, database, or production-dashboard
+  dependencies into M2; it does include a local dashboard prototype.
 - It does not modify the notebook or the original README beyond the appended
   pointer.
 - It does not authorize installs, commits, pushes, or baseline changes by itself.

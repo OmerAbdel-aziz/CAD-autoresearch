@@ -1,6 +1,6 @@
 # Spec: Deterministic Experiment Engine — Milestone 2 (V1)
 
-Status: proposed — awaiting human approval
+Status: proposed — ON HOLD pending revision (dashboard prototype added 2026-12-12)
 Date: 2026-12-12
 Sources: `PROJECT_MASTER.md`, `tasks/PROJECT_PLAN.md`
 Code baseline: `fan_autoresearch` at `4c74e75`
@@ -9,7 +9,8 @@ Code baseline: `fan_autoresearch` at `4c74e75`
 
 Add a **deterministic, geometry-only experiment engine** that runs a campaign of
 candidate fan designs, evaluates them with the existing geometry/clearance/export
-validators, records every attempt, and emits an inspectable campaign report.
+validators, records every attempt, emits an inspectable campaign report, and
+provides a **minimal dashboard prototype** for running and viewing experiments.
 
 The user is a researcher running local CAD experiments. Success is a reproducible
 research log: every candidate has an authoritative design point, a generated
@@ -19,14 +20,17 @@ valid/invalid decision, and a lineage back to B0. Failures are preserved.
 This milestone is the foundation for M3–M7. It does **not** rank performance, use
 an LLM, or evaluate aerodynamics, CFD, acoustics, or manufacturability.
 
-**Project identity:** M2 is part of **V2 of the same airfoil self-noise project**.
-V1 is `airfoil_classification.ipynb`, preserved and explicitly not a geometry
-evaluator. M2 introduces no classifier dependency (D19).
+**Project identity:** the main/root project is `fan_autoresearch`. The earlier
+`airfoil_classification.ipynb` was a standalone, built-and-tested component and a
+step toward this full system. It is preserved and explicitly **not** a geometry
+evaluator; M2 introduces no classifier dependency (D19).
 
-**Dashboard readiness (D18):** M2 is headless. The runner and store must be
-callable as a clean Python API (not only a CLI) so a later M7 dashboard can
-launch experiments and display CAD artifacts and process state without changing
-the engine. No UI code, web server, or dashboard dependency is part of M2.
+**Dashboard prototype (D18):** M2 includes a minimal local dashboard prototype.
+The runner and store must first be exposed as a clean Python API (not only a
+CLI); the prototype calls that API to launch campaigns and display CAD artifacts
+and process state. The production live dashboard is specified in M7. No database,
+authentication, deployment, or heavy UI dependency is in M2; any new dependency
+requires approval.
 
 ## 2. Assumptions I'm making
 
@@ -49,8 +53,11 @@ Correct these now or approve them with the spec:
    remains data-only (plus the existing B0 record).
 8. Generated CAD artifacts for all candidates are retained locally on disk
    (~15 × 16 MB); they stay git-ignored.
-9. This work is an upgrade of the original airfoil classification project, not a
-   separate one; the V1 notebook and its environment stay untouched (D19).
+9. `fan_autoresearch` is the main/root project; the earlier classifier is a
+   built-and-tested component, preserved and not an evaluator (D19).
+10. The dashboard prototype is local and stdlib-only (`http.server` plus static
+    HTML/JS); no new dependency, database, auth, or deployment in M2.
+11. No file moves: the notebook stays at its current path for now.
 
 ## 3. Capability map (approved build order)
 
@@ -60,9 +67,11 @@ Correct these now or approve them with the spec:
 | `experiment-store` | Record schema, atomic writes, index, query, resume | — |
 | `evaluator-contract` | Evaluator protocol + geometry adapter | — |
 | `campaign-runner` | OFAT enumeration, execution, decisions, report | all three |
+| `dashboard-prototype` | Local UI: launch campaigns, display artifacts and process state | `campaign-runner`, `experiment-store` |
 
 Build order: `design-space` → `experiment-store` → `evaluator-contract` →
-`campaign-runner`. This matches the slice order in `tasks/PROJECT_PLAN.md`.
+`campaign-runner` → `dashboard-prototype`. This matches the slice order in
+`tasks/PROJECT_PLAN.md`.
 
 ## 4. Architecture and module boundaries
 
@@ -79,7 +88,11 @@ fan_autoresearch/
     evaluator.py                  # protocol, EvaluationResult, geometry adapter
     store.py                      # experiment records, index, query, resume
     campaign.py                   # OFAT strategy, runner, report
+  dashboard/
+    server.py                     # stdlib local HTTP server + API bridge
+    static/index.html, app.js     # minimal UI
   scripts/run_campaign.py         # NEW CLI
+  scripts/serve_dashboard.py      # NEW: local dashboard prototype server
   experiments/                    # data only: B0/, index.json, C1/, C1/C1-001/...
   exports/                        # git-ignored CAD artifacts per experiment
   tests/                          # new pure tests + small FreeCAD integration
@@ -309,6 +322,10 @@ python3 fan_autoresearch/scripts/validate_baseline.py \
 # Archive and rerun a campaign (never delete):
 "$FAN_CAD_ENV/bin/python" fan_autoresearch/scripts/run_campaign.py --force C1
 
+# Local dashboard prototype (stdlib; no new dependency):
+"$FAN_CAD_ENV/bin/python" fan_autoresearch/scripts/serve_dashboard.py \
+  --experiments-dir fan_autoresearch/experiments --port 8765
+
 # Tests:
 PYTHONPATH=. python3 -m unittest discover -s fan_autoresearch/tests -p 'test_*.py'
 "$FAN_CAD_ENV/bin/python" -m pytest fan_autoresearch/tests -v
@@ -319,7 +336,7 @@ geometry hashes, and config-level validity without invoking FreeCAD.
 
 ## 12. Tech stack and project structure
 
-- Python 3.11+ standard library only for new engine code.
+- Python 3.11+ standard library only for new engine and dashboard-prototype code.
 - Reuse existing FreeCAD 1.1.3 generator, validators, and atomic JSON writer.
 - No new dependencies, no database, no web framework.
 - Test framework: existing `unittest` + `pytest` suite.
@@ -346,6 +363,9 @@ record = store.record(config, result, hypothesis=generated_hypothesis)
   derived-field recomputation, B0 hash stability, OFAT enumeration (15 items,
   deterministic order), record schema, atomic writes, index, query, resume,
   idempotent rerun, evaluator protocol with a fake evaluator.
+- **Dashboard tests** (no browser required): API bridge starts a campaign
+  against a fake runner; progress, decisions, failures, and artifact links
+  render correctly; stdlib HTTP smoke test.
 - **Integration tests** (FreeCAD): small campaign of 3 candidates including at
   least one invalid; verify CAD artifacts, validation report, decisions, and
   resume. Full 15-experiment campaign is run once as a verification artifact,
@@ -363,14 +383,15 @@ provenance; deterministic ordering; run tests after each slice; report actual
 FreeCAD status.
 
 **Ask first:** change B0 parameters or the evaluator protocol after approval;
-install any package; add dependencies to the notebook environment; push to a
-remote; change the git policy. (Logical commits without push are pre-approved
-by D6.)
+install any package; add a dashboard dependency; move the notebook; add
+dependencies to the notebook environment; push to a remote; change the git
+policy. (Logical commits without push are pre-approved by D6.)
 
-**Never:** edit the notebook; fabricate evaluation results; use the classifier
-to score geometry; claim performance/ranking; promote invalid geometry; delete
-failed experiments; collapse M2 into M3+; add an LLM, CFD, acoustics, dashboard,
-or database dependency.
+**Never:** edit or move the notebook; fabricate evaluation results; use the
+classifier to score geometry; claim performance/ranking; promote invalid
+geometry; delete failed experiments; collapse M2 into M3+; add an LLM, CFD,
+acoustics, database, or production-dashboard dependency. The M2 dashboard is a
+local prototype over the headless API only.
 
 ## 16. Success criteria
 
@@ -390,18 +411,20 @@ or database dependency.
 8. Pure tests pass without FreeCAD; integration tests pass or skip honestly;
    B0 regression passes 45/45.
 9. No new dependencies and no changes to the notebook or original README.
-10. No LLM, CFD, acoustics, dashboard, or database code or dependency exists in
-    M2.
+10. A local dashboard prototype can launch a campaign through the runner API and
+    display CAD artifacts and process state; it uses no database, auth, or
+    deployment stack.
 11. The campaign runner and store are usable as a Python API independent of the
-    CLI, so an M7 dashboard can drive experiments and display state without
-    engine changes.
+    CLI, so the M7 production dashboard can build on them.
+12. No LLM, CFD, acoustics, database, or production-dashboard code exists in M2.
 
 ## 17. Out of scope (deferred)
 
 - LLM hypothesis generation and agent guardrails (M5).
 - Aerodynamic/CFD/acoustic evaluation and performance ranking (M3, M4, M4A).
 - Search beyond OFAT, budgets, and autonomous stopping rules (M6).
-- **Live dashboard for CAD artifacts and process visibility — M7 spec (D18).**
+- Production live dashboard for CAD artifacts and process visibility — M7 spec;
+  M2 includes a local prototype only (D18).
 - Database storage; revisit only if M6 scale demands it.
 - Structural/manufacturing validation, fillets, mounting, tolerances (M7).
 - Changing baseline parameters or adding CAD cosmetics.
@@ -417,3 +440,7 @@ or database dependency.
 4. **Dashboard (D18):** confirmed deferred to M7 spec; no M2 UI work.
 5. Confirm that the approved 15-experiment OFAT budget and file-based store are
    the final V1 scope (recommended yes).
+6. Dashboard prototype stack: recommended stdlib-only (`http.server` + static
+   HTML/JS); approve before adding FastAPI, React, or any new dependency.
+7. Notebook physical location: recommended no move; it stays at the repo root as
+   an earlier, built-and-tested component of the main `fan_autoresearch` system.

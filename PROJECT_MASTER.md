@@ -29,12 +29,13 @@ AI proposes → CAD generator creates → engineering tools evaluate
 → human approves the final design
 ```
 
-**Project identity:** this is **one project, not two**. `fan_autoresearch/` is
-the next generation (**V2**) of the airfoil self-noise classification work in
-`airfoil_classification.ipynb` (**V1**). V1 is preserved as the ML learning
-baseline and is explicitly **not** an evaluator of new geometry. Any future use
-of its data or model inside the loop needs its own spec and must not violate
-evaluator independence.
+**Project identity:** the repository's main project is **`fan_autoresearch`** —
+the autonomous fan engineering research system. The earlier
+`airfoil_classification.ipynb` was a **standalone, built-and-tested component**
+and a step toward this system; it remains preserved and is explicitly **not** an
+evaluator of new geometry. We are now heading toward the full system, not away
+from it. Any future use of the classifier's data or model inside the loop needs
+its own spec and must not violate evaluator independence.
 
 Central principles:
 
@@ -71,14 +72,15 @@ Central principles:
 
 ---
 
-## 2. Repository: one project, two generations
+## 2. Repository: main system and earlier component
 
-| Generation | Path | Status | Role |
+| Role | Path | Status | Meaning |
 |---|---|---|---|
-| **V1 — original ML learning project** | `airfoil_classification.ipynb`, `README.md` | **Preserved, untouched** | PyTorch softmax multiclass classifier on NASA Airfoil Self-Noise (UCI id 291). Writes `models/airfoil_best.pth` at runtime. |
-| **V2 — engineering platform** | `fan_autoresearch/` | **Milestone 1 complete and cleanly closed (2026-12-12)** | Deterministic parametric fan CAD + geometry validation + exports. |
+| **Main system** | `fan_autoresearch/` | **Milestone 1 complete and cleanly closed (2026-12-12)** | The autonomous fan research system being built here. |
+| **Earlier standalone component** | `airfoil_classification.ipynb`, `README.md` | **Preserved, untouched** | A built-and-tested self-noise classifier that was a step toward the main system; not a geometry evaluator. |
 
-These are two generations of the same project, not separate projects (§1).
+`fan_autoresearch` is the root project. The classifier is an earlier component
+of the same effort, not a separate project (§1).
 
 Rules for the original layer:
 
@@ -164,7 +166,7 @@ D1 (2026-12-12): top-level airfoil parameters are authoritative and continuous;
 | # | Milestone | Outcome | Status |
 |---|---|---|---|
 | **M1** | Baseline CAD generation | B0 geometry + validation + exports + conventions | **Complete and cleanly closed (2026-12-12)** |
-| **M2** | Deterministic experiment engine | Experiment records, design-space variation, geometry-only evaluation, keep/reject lifecycle, repeatable campaigns. **No LLM.** | **Not started — spec is the next action** |
+| **M2** | Deterministic experiment engine | Experiment records, design-space variation, geometry-only evaluation, keep/reject lifecycle, repeatable campaigns, **dashboard prototype** to run and view experiments. **No LLM.** | **Not started — spec on hold for revision** |
 | **M3** | Aerodynamic evaluation | Real 2D airfoil analysis (e.g. XFOIL), documented operating conditions, reliable metrics | Not started |
 | **M4** | Full fan CFD | Rotor simulation (e.g. OpenFOAM), fan-level performance, convergence/validation criteria | Not started |
 | **M4A** (conditional) | Acoustic evaluation | Aeroacoustic simulation or physical measurement — **never the classifier**; scope decision pending | Not started |
@@ -398,8 +400,9 @@ Still to write with M2/M3/M4 specs:
 
 ### Step 1 — DEFINE M2 before code (`/spec` → `spec-driven-development`)
 
-First, human review/approval of `tasks/PROJECT_PLAN.md`. Then write
-`spec/SPEC-fan-autoresearch-M2.md` covering:
+The project plan is approved. The M2 spec is **on hold** pending the dashboard
+prototype and project-identity revisions (2026-12-12). Resolve and approve it
+before any M2 planning or code:
 
 - machine-readable design space (7 params + bounds + fixed params);
 - authoritative-vs-derived field rules and config mutation;
@@ -408,7 +411,8 @@ First, human review/approval of `tasks/PROJECT_PLAN.md`. Then write
 - evaluator boundary (replaceable; returns validity + provenance);
 - explicit decision rule for **geometry-only** (valid/failed; no performance ranking);
 - determinism and idempotency requirements;
-- boundaries (no LLM, CFD, acoustics, dashboard).
+- boundaries (no LLM, CFD, acoustics, production dashboard; a local dashboard
+  prototype is in M2).
 
 ### Step 2 — PLAN (`/plan` → `planning-and-task-breakdown`)
 
@@ -461,12 +465,13 @@ Still requiring human input:
    routes, M3 operating conditions, and M4 reference data (D12–D14).
 10. **Agent/campaign/manufacturing policies.** M5 provider/cost, M6 core-hour
     budget and stopping rules, M7 manufacturing assumptions (D15–D17).
-11. **Live dashboard (D18).** Deferred to the M7 spec; the final stage must let
-    the user see the CAD artifacts and the whole experiment process.
-12. **Project identity (D19).** `fan_autoresearch/` is V2 of the **same** airfoil
-    self-noise project, not a separate project; V1 notebook stays preserved and
-    is not a geometry evaluator. User chose **unified code layout**; the concrete
-    package structure needs approval before files move.
+11. **Dashboard (D18).** A local prototype is built in M2; the production live
+    dashboard is specified in M7, letting the user run experiments and see CAD
+    artifacts and the whole experiment process.
+12. **Project identity (D19).** `fan_autoresearch` is the **main/root project**;
+    the earlier airfoil-noise classifier is a standalone, built-and-tested
+    component and a step toward it, preserved and not a geometry evaluator. No
+    file moves are approved; the notebook stays at its current path for now.
 
 The full register is in `tasks/PROJECT_PLAN.md` §4.
 

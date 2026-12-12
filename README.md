@@ -157,12 +157,13 @@ The softmax pattern scales from 3 classes to 10, 20, or 100 — the architecture
 
 ---
 
-## Fan CAD autoresearch (project upgrade, V2)
+## Fan CAD autoresearch (main project)
 
 Milestone 1 adds a deterministic parametric CAD foundation under
 [`fan_autoresearch/`](fan_autoresearch/README.md). It generates and validates
 the B0 fan geometry and exports FreeCAD, STEP, STL, JSON, and PNG artifacts.
-This is the next generation of **this same** airfoil self-noise project: the
-classifier notebook is V1 and stays preserved. The V2 experiment loop does
-**not** use the V1 noise model to evaluate new fan geometry. The existing
-notebook, data flow, and classification workflow are unchanged.
+This is the **main project** in this repository. The earlier airfoil-noise
+classifier was a standalone, built-and-tested component and a step toward this
+full system; it stays preserved. The experiment loop does **not** use the noise
+model to evaluate new fan geometry. The existing notebook, data flow, and
+classification workflow are unchanged.
