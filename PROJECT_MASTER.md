@@ -446,12 +446,12 @@ Still to write with M2/M3/M4 specs:
 - B0 regression 45/45 and geometry hash unchanged.
 - Rerun idempotency and resume verified.
 
-### Next — M3 specification
+### Next — M3 specification (written, awaiting approval)
 
-- Write `spec/SPEC-fan-autoresearch-M3.md`: XFOIL-class 2D airfoil evaluation,
-  documented Re/angle conditions, validation cases, uncertainty, and the same
-  evaluator contract. Do not start M3 code before the spec is approved.
-- Resolve D12 (aero environment route) and D13 (operating conditions) first.
+- `spec/SPEC-fan-autoresearch-M3.md` is written with D12/D13 resolved: isolated
+  `fan-aero` env with Python 3.10 + `libxfoil`, per-station Reynolds numbers,
+  and a −5°…+15° AoA sweep.
+- Review and approve it before any M3 code.
 
 > SHIP is not yet relevant (local research tool). Use
 > `git-workflow-and-versioning` + `documentation-and-adrs` to keep history clean.
