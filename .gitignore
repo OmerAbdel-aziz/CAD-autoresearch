@@ -1,0 +1,17 @@
+# Generated CAD exports (large binaries; regenerate from config)
+fan_autoresearch/exports/
+
+# Archived runs (retained on disk, not versioned)
+fan_autoresearch/**/*.backup.*
+
+# Python bytecode / caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+
+# Notebook runtime output
+models/
+
+# OS / editor
+.DS_Store
