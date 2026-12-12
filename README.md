@@ -154,3 +154,14 @@ The softmax pattern scales from 3 classes to 10, 20, or 100 — the architecture
 ---
 
 *Built as part of the softmax classification learning path — stepping from binary to multiclass toward CFD reduced-order models.*
+
+---
+
+## Fan CAD autoresearch (separate module)
+
+Milestone 1 adds a deterministic parametric CAD foundation under
+[`fan_autoresearch/`](fan_autoresearch/README.md). It generates and validates
+the B0 fan geometry and exports FreeCAD, STEP, STL, JSON, and PNG artifacts.
+It is independent of the classifier notebook and does **not** use the noise
+model to evaluate new fan geometry. The existing notebook, data flow, and
+classification workflow are unchanged.
