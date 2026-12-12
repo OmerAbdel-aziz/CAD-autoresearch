@@ -101,8 +101,8 @@ Resolved decisions from the 2026-12-12 planning pass:
 | D4 | M1 close-out is authorized and complete. | **Decided** | Unblocks M2. |
 | D5 | Canonical FreeCAD invocation is the environment's `python` with `PYTHONPATH=<env>/lib`; `freecadcmd` is a documented generator fallback. | **Decided** | Verified on this machine; `conda run -n fan-cad python` cannot import FreeCAD. |
 | D6 | Git policy: ignore regenerable exports and archived runs; track the small experiment records; commit in logical chunks; no push. | **Decided** | Keeps history reviewable and artifacts reproducible. |
-| D18 | A **live dashboard** where the user can see CAD artifacts and the whole experiment process is deferred to the **M7 spec**, not implemented in M2–M6. | **Decided (2026-12-12)** | Final-stage visibility belongs with final review; M2 stays free of UI/database dependencies. |
-| D19 | `fan_autoresearch/` is an **upgrade (V2) of the same airfoil self-noise classification project**, not a separate project. V1 notebook stays preserved; the classifier remains non-authoritative for new geometry. | **Decided (2026-12-12)** | User direction; keeps project continuity while preserving evaluator independence. |
+| D18 | A **live dashboard** where the user can **run experiments** and see CAD artifacts and the whole experiment process is deferred to the **M7 spec**, not implemented in M2–M6. M2 keeps its runner/store API headless and UI-agnostic so M7 can drive it. | **Decided (2026-12-12)** | Final-stage visibility and control belong with final review; M2 stays free of UI/database dependencies. |
+| D19 | `fan_autoresearch/` is an **upgrade (V2) of the same airfoil self-noise classification project**, not a separate project. V1 notebook stays preserved; the classifier remains non-authoritative for new geometry. User chose **unified code layout** over lineage-only framing; the concrete package structure needs approval before any file moves. | **Decided (2026-12-12)** | User direction; keeps project continuity while preserving evaluator independence. |
 
 Decisions intentionally deferred to milestone specs:
 
@@ -370,7 +370,9 @@ review, and human approval.
    assumptions (D17), or explicit unresolved gaps.
 4. Risk register and sign-off record.
 5. **Live dashboard** — specified and delivered in the M7 spec: a user-visible
-   view of the CAD artifacts and the whole experiment process (D18).
+   view of the CAD artifacts and the whole experiment process, with the ability
+   to **run experiments through it** by calling the headless runner/store API
+   built in M2 (D18).
 
 **Exit criteria (G7):**
 

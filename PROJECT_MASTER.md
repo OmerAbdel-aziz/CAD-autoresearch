@@ -465,7 +465,8 @@ Still requiring human input:
     the user see the CAD artifacts and the whole experiment process.
 12. **Project identity (D19).** `fan_autoresearch/` is V2 of the **same** airfoil
     self-noise project, not a separate project; V1 notebook stays preserved and
-    is not a geometry evaluator.
+    is not a geometry evaluator. User chose **unified code layout**; the concrete
+    package structure needs approval before files move.
 
 The full register is in `tasks/PROJECT_PLAN.md` §4.
 

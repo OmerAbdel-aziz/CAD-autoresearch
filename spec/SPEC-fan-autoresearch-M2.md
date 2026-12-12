@@ -23,6 +23,11 @@ an LLM, or evaluate aerodynamics, CFD, acoustics, or manufacturability.
 V1 is `airfoil_classification.ipynb`, preserved and explicitly not a geometry
 evaluator. M2 introduces no classifier dependency (D19).
 
+**Dashboard readiness (D18):** M2 is headless. The runner and store must be
+callable as a clean Python API (not only a CLI) so a later M7 dashboard can
+launch experiments and display CAD artifacts and process state without changing
+the engine. No UI code, web server, or dashboard dependency is part of M2.
+
 ## 2. Assumptions I'm making
 
 Correct these now or approve them with the spec:
@@ -387,6 +392,9 @@ or database dependency.
 9. No new dependencies and no changes to the notebook or original README.
 10. No LLM, CFD, acoustics, dashboard, or database code or dependency exists in
     M2.
+11. The campaign runner and store are usable as a Python API independent of the
+    CLI, so an M7 dashboard can drive experiments and display state without
+    engine changes.
 
 ## 17. Out of scope (deferred)
 
