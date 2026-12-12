@@ -44,7 +44,7 @@ class GenerationError(RuntimeError):
 class GenerationResult:
     output_dir: Path
     report: Any
-    experiment: dict[str, Any]
+    experiment: dict[str, Any] | None
     artifacts: dict[str, Path]
 
     @property
@@ -61,18 +61,84 @@ def generate_baseline(
     render: bool = True,
     hypothesis: str = "Initial baseline geometry",
 ) -> GenerationResult:
-    """Generate, validate, and export one baseline experiment."""
+    """Generate, validate, and export the B0 baseline experiment."""
 
+    return _generate(
+        config_path=config_path,
+        output_dir=output_dir,
+        experiments_dir=experiments_dir,
+        archive_existing=archive_existing,
+        render=render,
+        hypothesis=hypothesis,
+        experiment_name=None,
+        write_experiment_record=True,
+        strategy="baseline",
+        decision="baseline",
+        parent_experiment=None,
+        parameter_changes={},
+    )
+
+
+def generate_design(
+    config_path: str | Path,
+    output_dir: str | Path,
+    experiments_dir: str | Path,
+    *,
+    experiment_name: str | None = None,
+    archive_existing: bool = False,
+    render: bool = True,
+    hypothesis: str = "Geometry-only campaign candidate",
+    write_experiment_record: bool = False,
+) -> GenerationResult:
+    """Generate, validate, and export one campaign candidate.
+
+    The caller supplies explicit output directories.  The experiment record is
+    written by the campaign store (not here) so it can use the M2 v2 schema.
+    """
+
+    return _generate(
+        config_path=config_path,
+        output_dir=output_dir,
+        experiments_dir=experiments_dir,
+        archive_existing=archive_existing,
+        render=render,
+        hypothesis=hypothesis,
+        experiment_name=experiment_name,
+        write_experiment_record=write_experiment_record,
+        strategy="ofat",
+        decision="valid",
+        parent_experiment="B0",
+        parameter_changes={},
+    )
+
+
+def _generate(
+    *,
+    config_path: str | Path,
+    output_dir: str | Path | None,
+    experiments_dir: str | Path | None,
+    archive_existing: bool,
+    render: bool,
+    hypothesis: str,
+    experiment_name: str | None,
+    write_experiment_record: bool,
+    strategy: str,
+    decision: str,
+    parent_experiment: str | None,
+    parameter_changes: dict[str, Any],
+) -> GenerationResult:
     require_freecad()
     config = load_config(config_path)
-    output_path = Path(output_dir) if output_dir else PACKAGE_ROOT / "exports" / config.name
+    name = experiment_name or config.name
+    output_path = Path(output_dir) if output_dir else PACKAGE_ROOT / "exports" / name
     experiments_path = (
         Path(experiments_dir) if experiments_dir else PACKAGE_ROOT / "experiments"
     )
-    experiment_path = experiments_path / config.name
+    experiment_path = experiments_path / name
 
     _prepare_directory(output_path, archive_existing)
-    _prepare_directory(experiment_path, archive_existing)
+    if write_experiment_record:
+        _prepare_directory(experiment_path, archive_existing)
 
     import FreeCAD  # type: ignore
     import Import  # type: ignore
@@ -81,16 +147,16 @@ def generate_baseline(
     import Part  # type: ignore
 
     artifacts: dict[str, Path] = {
-        "fcstd": output_path / f"{config.name}.FCStd",
-        "step": output_path / f"{config.name}.step",
-        "stl": output_path / f"{config.name}.stl",
+        "fcstd": output_path / f"{name}.FCStd",
+        "step": output_path / f"{name}.step",
+        "stl": output_path / f"{name}.stl",
         "rotor_step": output_path / "rotor.step",
         "housing_step": output_path / "housing.step",
         "validation_json": output_path / "validation.json",
         "preview_png": output_path / "preview.png",
     }
 
-    document_name = f"{config.name}_CAD"
+    document_name = f"{name}_CAD"
     doc = FreeCAD.newDocument(document_name)
     try:
         rotor_result = make_rotor(config)
@@ -114,7 +180,7 @@ def generate_baseline(
             AngularDeflection=config.export.stl_angular_deflection_rad,
             Relative=False,
         )
-        mesh_obj = doc.addObject("Mesh::Feature", "B0_Mesh")
+        mesh_obj = doc.addObject("Mesh::Feature", f"{name}_Mesh")
         mesh_obj.Mesh = mesh
         doc.recompute()
         try:
@@ -139,17 +205,17 @@ def generate_baseline(
             housing_shape,
             blade_count_constructed=rotor_result.blade_count,
             blade_section_thicknesses_mm=thicknesses,
-            artifacts={name: str(path) for name, path in artifacts.items()},
+            artifacts={key: str(path) for key, path in artifacts.items()},
         )
+        report.experiment_id = name
         report.measurements["min_nominal_section_thickness_mm"] = (
             min_designed_section_thickness_mm(config)
         )
 
         geometry_artifacts = {
-            name: str(path)
-            for name, path in artifacts.items()
-            if name
-            not in {"validation_json", "experiment_json", "experiment_json_export"}
+            key: str(path)
+            for key, path in artifacts.items()
+            if key not in {"validation_json", "experiment_json", "experiment_json_export"}
         }
 
         # Write a report first so validation.json itself can be checked, then
@@ -166,31 +232,33 @@ def generate_baseline(
         )
         report.write(artifacts["validation_json"])
 
-        experiment = make_experiment_record(
-            config,
-            report,
-            hypothesis=hypothesis,
-            parent_experiment=None,
-            parameter_changes={},
-            strategy="baseline",
-            decision="baseline",
-            artifacts={name: str(path) for name, path in artifacts.items()},
-            created_at=report.generated_at,
-        )
-        experiment_json = experiment_path / "experiment.json"
-        write_json_atomic(experiment_json, experiment)
-        write_json_atomic(output_path / "experiment.json", experiment)
-        artifacts["experiment_json"] = experiment_json
-        artifacts["experiment_json_export"] = output_path / "experiment.json"
-        report.add(
-            "export.experiment_json.exists",
-            "export",
-            "pass" if experiment_json.is_file() else "fail",
-            expected="file exists",
-            actual=str(experiment_json),
-            message="experiment record artifact",
-        )
-        report.write(artifacts["validation_json"])
+        experiment: dict[str, Any] | None = None
+        if write_experiment_record:
+            experiment = make_experiment_record(
+                config,
+                report,
+                hypothesis=hypothesis,
+                parent_experiment=parent_experiment,
+                parameter_changes=parameter_changes,
+                strategy=strategy,
+                decision=decision,
+                artifacts={key: str(path) for key, path in artifacts.items()},
+                created_at=report.generated_at,
+            )
+            experiment_json = experiment_path / "experiment.json"
+            write_json_atomic(experiment_json, experiment)
+            write_json_atomic(output_path / "experiment.json", experiment)
+            artifacts["experiment_json"] = experiment_json
+            artifacts["experiment_json_export"] = output_path / "experiment.json"
+            report.add(
+                "export.experiment_json.exists",
+                "export",
+                "pass" if experiment_json.is_file() else "fail",
+                expected="file exists",
+                actual=str(experiment_json),
+                message="experiment record artifact",
+            )
+            report.write(artifacts["validation_json"])
 
         return GenerationResult(
             output_dir=output_path,

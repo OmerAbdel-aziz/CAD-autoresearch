@@ -24,6 +24,40 @@ def freecad_available() -> bool:
 
 
 @unittest.skipUnless(freecad_available(), "FreeCAD Python modules are unavailable")
+class TestGenerateDesign(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.temp = tempfile.TemporaryDirectory(prefix="fan_design_")
+        cls.root = Path(cls.temp.name)
+        from fan_autoresearch.cad.generator import generate_design
+
+        cls.result = generate_design(
+            BASELINE,
+            output_dir=cls.root / "exports" / "C1-001",
+            experiments_dir=cls.root / "experiments",
+            experiment_name="C1-001",
+            write_experiment_record=False,
+        )
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.temp.cleanup()
+
+    def test_design_generation_passes_with_explicit_dirs(self):
+        self.assertEqual(self.result.status, "pass", self.result.report.failure_reason)
+
+    def test_artifacts_use_experiment_name(self):
+        for name in ("fcstd", "step", "stl", "validation_json"):
+            path = self.result.artifacts[name]
+            self.assertEqual(path.parent.name, "C1-001")
+            self.assertTrue(path.is_file())
+        self.assertTrue((self.root / "exports" / "C1-001" / "C1-001.FCStd").is_file())
+
+    def test_no_v1_experiment_record_is_written_for_designs(self):
+        self.assertFalse((self.root / "experiments" / "C1-001" / "experiment.json").exists())
+
+
+@unittest.skipUnless(freecad_available(), "FreeCAD Python modules are unavailable")
 class TestB0EndToEnd(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
