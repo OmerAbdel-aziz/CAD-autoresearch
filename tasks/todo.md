@@ -5,12 +5,12 @@ Status: ready for implementation. Source: `tasks/plan.md`,
 
 ## Phase 1 — Pure agent foundation
 
-- [ ] Task 1: Proposal schema and config (`agent/schema.py`, `configs/agent_b0.json`)
-- [ ] Task 2: History context builder (`agent/context.py`)
-- [ ] Task 3: Proposer with fake responder (`agent/proposer.py`)
+- [x] Task 1: Proposal schema and config (`agent/schema.py`, `configs/agent_b0.json`)
+- [x] Task 2: History context builder (`agent/context.py`)
+- [x] Task 3: Proposer with fake responder (`agent/proposer.py`)
 
 ### Checkpoint A
-- [ ] Pure tests pass; no network calls
+- [x] Pure tests pass; no network calls
 
 ## Phase 2 — Replay and API
 

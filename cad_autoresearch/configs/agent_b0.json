@@ -1,0 +1,8 @@
+{
+  "schema_version": "agent-conditions-v1",
+  "provider": "opencode",
+  "model": null,
+  "temperature": 0.0,
+  "max_tokens": 4096,
+  "token_cap": 100000
+}
