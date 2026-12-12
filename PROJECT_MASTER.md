@@ -464,13 +464,12 @@ Still to write with M2/M3/M4 specs:
 - B0 regression 45/45 and geometry hash unchanged.
 - Rerun idempotency and resume verified.
 
-### Next — M4 specification
+### Next — M4 specification (written, awaiting approval)
 
-- Write `spec/SPEC-cad-autoresearch-M4.md`: full-fan CFD with OpenFOAM-class
-  evaluation, mesh independence, convergence criteria, validation reference,
-  and the same evaluator contract.
-- Resolve the CFD environment route and validation reference before M4 code.
-- Do not start M4 implementation before its spec is approved.
+- `spec/SPEC-cad-autoresearch-M4.md` is written with D14 resolved: isolated
+  `fan-cfd` conda env with OpenFOAM 2412, internal fan-law/mesh cross-check,
+  and steady MRF first.
+- Review and approve it before any M4 code.
 
 > SHIP is not yet relevant (local research tool). Use
 > `git-workflow-and-versioning` + `documentation-and-adrs` to keep history clean.
