@@ -1,0 +1,11 @@
+{
+  "schema_version": "campaign-conditions-v1",
+  "max_experiments": 10,
+  "core_hour_cap": 4.0,
+  "strike_limit": 3,
+  "evaluator_costs_hours": {
+    "geometry-only": 0.01,
+    "xfoil-2d": 0.01,
+    "openfoam-cfd": 4.0
+  }
+}
