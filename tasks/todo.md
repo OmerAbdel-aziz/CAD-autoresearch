@@ -5,7 +5,7 @@ Status: ready for implementation. Source: `tasks/plan.md`,
 
 ## Phase 1 — Pure aero foundation
 
-- [ ] Task 1: Aero conditions module and config (`aero/conditions.py`, `configs/aero_b0.json`)
+- [x] Task 1: Aero conditions module and config (`aero/conditions.py`, `configs/aero_b0.json`)
 - [ ] Task 2: Station coordinate writer (`aero/coordinates.py`, `scripts/run_aero.py`)
 
 ### Checkpoint A

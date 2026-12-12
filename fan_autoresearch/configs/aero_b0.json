@@ -1,0 +1,18 @@
+{
+  "schema_version": "aero-conditions-v1",
+  "baseline_config": "baseline_b0.json",
+  "air": {
+    "temperature_c": 20.0,
+    "kinematic_viscosity_m2_s": 1.5e-5
+  },
+  "aoa": {
+    "min_deg": -5.0,
+    "max_deg": 15.0,
+    "step_deg": 1.0
+  },
+  "xfoil": {
+    "ncrit": 9.0,
+    "mach_max": 0.1,
+    "max_iterations": 100
+  }
+}
