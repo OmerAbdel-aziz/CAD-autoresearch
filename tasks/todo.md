@@ -15,7 +15,7 @@ Status: ready for implementation. Source: `tasks/plan.md`,
 
 ## Phase 2 — Real solver and integration
 
-- [ ] Task 4: fan-cfd env and real smoke test
+- [x] Task 4: fan-cfd env and real smoke test
 - [ ] Task 5: Runner `--evaluator openfoam-cfd`
 
 ### Checkpoint B

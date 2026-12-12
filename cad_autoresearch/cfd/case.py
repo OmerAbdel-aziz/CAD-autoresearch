@@ -54,7 +54,7 @@ def snappy_mesh_dict() -> str:
     return _header("snappyHexMeshDict", "system") + """
 castellatedMesh true;
 snap true;
-layers true;
+addLayers true;
 debug 0;
 geometry
 {
@@ -90,6 +90,8 @@ addLayersControls
 {
     relativeSizes true;
     layers { rotor { nSurfaceLayers 2; } }
+    featureAngle 180;
+    slipFeatureAngle 30;
     expansionRatio 1.2;
     finalLayerThickness 0.3;
     minThickness 0.05;
@@ -121,7 +123,7 @@ meshQualityControls
     nSmoothScale 4;
     errorReduction 0.75;
 }
-writeFlags ( hierarchical );
+writeFlags ( mesh );
 mergeTolerance 1e-6;
 """
 
