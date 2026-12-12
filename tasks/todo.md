@@ -37,12 +37,12 @@ Status: ready for human review. Source: `tasks/plan.md`,
 
 ## Phase 4 — Dashboard prototype
 
-- [ ] Task 10: FastAPI bridge to runner/store (`dashboard/server.py`, `scripts/serve_dashboard.py`)
-- [ ] Task 11: Minimal UI (`dashboard/static/index.html`, `dashboard/static/app.js`)
+- [x] Task 10: FastAPI bridge to runner/store (`dashboard/server.py`, `scripts/serve_dashboard.py`)
+- [x] Task 11: Minimal UI (`dashboard/static/index.html`, `dashboard/static/app.js`)
 
 ### Checkpoint E — Dashboard prototype
-- [ ] Prototype launches a campaign and displays artifacts/process
-- [ ] No DB/auth/deployment/production-dashboard features
+- [x] Prototype launches a campaign and displays artifacts/process
+- [x] No DB/auth/deployment/production-dashboard features
 
 ## Phase 5 — Verify and gate
 
