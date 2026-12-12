@@ -188,7 +188,9 @@ The upgrade path, milestone by milestone:
 - **M4 — Full-fan CFD:** OpenFOAM 2412 in an isolated environment, steady MRF
   case generation, fan-curve metrics, convergence and mesh checks, and honest
   internal validation with no external fan curve claimed.
-- **M5–M7 (planned):** an intelligent research agent, autonomous campaigns, and
+- **M5 — Research agent:** OpenCode API-backed, bounded hypotheses from
+  experiment history with evidence, replay, guardrails, and no autonomous loop.
+- **M6–M7 (planned):** autonomous campaigns with budgets and stopping rules, and
   a final engineering review with human approval and a production live
   dashboard.
 

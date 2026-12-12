@@ -172,7 +172,7 @@ D1 (2026-12-12): top-level airfoil parameters are authoritative and continuous;
 | **M3** | Aerodynamic evaluation | Real 2D airfoil analysis (e.g. XFOIL), documented operating conditions, reliable metrics | **Complete and closed (2026-12-12)** |
 | **M4** | Full fan CFD | Rotor simulation (e.g. OpenFOAM), fan-level performance, convergence/validation criteria | **Complete and closed (2026-12-12)** |
 | **M4A** (conditional) | Acoustic evaluation | Aeroacoustic simulation or physical measurement — **never the classifier**; scope decision pending | Not started |
-| **M5** | Intelligent research agent | LLM hypotheses using history, trade-off reasoning, evidence-backed proposals | Not started |
+| **M5** | Intelligent research agent | LLM hypotheses using history, trade-off reasoning, evidence-backed proposals | **Complete and closed (2026-12-12)** |
 | **M6** | Autonomous optimization campaigns | Full loop, best-candidate maintenance, failure recovery, budgets/stopping rules | Not started |
 | **M7** | Final engineering review | Baseline-vs-optimized report, final CAD, structural/manufacturing review, **human approval** | Not started |
 
@@ -282,9 +282,22 @@ Both are reported; B0 is **not** silently altered.
 | Validation | ✅ | convergence/mesh/fan-law/reference checks; missing pairs explicitly skipped |
 | Full suite | ✅ | 173 passed, 1 skipped, 8 subtests (421.7 s) |
 
+### Milestone 5 (verified 2026-12-12)
+
+| Piece | Status | Evidence |
+|---|---|---|
+| Proposal schema | ✅ | bounds, evidence, unknown fields and model decisions enforced |
+| History context | ✅ | deterministic store-derived context; no binaries in prompts |
+| Proposer | ✅ | guarded proposals; rejections preserved; fake responder only |
+| Replay | ✅ | record/restore with match and explicit mismatch detection |
+| OpenCode client | ✅ | env-only config; mocked transport; no secrets committed |
+| Full suite | ✅ | 193 passed, 1 skipped, 8 subtests (438.8 s) |
+
+No real API call was made; endpoint/model, token cap, and temperature remain open.
+
 ---
 
-## 6. Known defects / debt (state after M4 close-out)
+## 6. Known defects / debt (state after M5 close-out)
 
 Resolved at close-out (2026-12-12):
 
@@ -352,6 +365,11 @@ cad_autoresearch/
   cfd/case.py                         ← OpenFOAM blockMesh/snappyHexMesh/simpleFoam case writer
   cfd/openfoam_adapter.py             ← M2 Evaluator implementation + solver bridge
   cfd/validation.py                   ← mesh/fan-law/convergence/reference checks
+  agent/schema.py                     ← proposal contract and guardrails
+  agent/context.py                    ← deterministic history from store
+  agent/proposer.py                   ← bounded LLM proposal construction
+  agent/replay.py                     ← record/replay proposals
+  agent/opencode_client.py            ← env-configured OpenCode API client
   engine/design_space.py              ← bounds, mutation, derived-field recomputation
   engine/evaluator.py                 ← evaluator protocol + geometry adapter
   engine/store.py                     ← v2 records, index, query, resume, archives
@@ -479,11 +497,12 @@ Still to write with M2/M3/M4 specs:
 - B0 regression 45/45 and geometry hash unchanged.
 - Rerun idempotency and resume verified.
 
-### Next — M5 specification (written, awaiting approval)
+### Next — M6 specification
 
-- `spec/SPEC-cad-autoresearch-M5.md` is written with the OpenCode API as model
-  gateway, bounded proposals from experiment history, replay, and guardrails.
-- Review and approve it before any M5 code or real API call.
+- Write `spec/SPEC-cad-autoresearch-M6.md`: autonomous campaign orchestration
+  using the M5 proposer and M2/M3/M4 evaluators, with budgets, stopping rules,
+  failure recovery, and best-candidate registry.
+- Resolve the compute/token budgets before M6 code.
 
 > SHIP is not yet relevant (local research tool). Use
 > `git-workflow-and-versioning` + `documentation-and-adrs` to keep history clean.
@@ -513,8 +532,9 @@ Still requiring human input:
    store were implemented and verified (D9/D10).
 9. **Aero/CFD environments — resolved.** XFOIL (D12/D13) and OpenFOAM with
    internal fan-law/mesh validation (D14) are implemented and verified.
-10. **Agent/campaign/manufacturing policies.** M5 provider/cost, M6 core-hour
-    budget and stopping rules, M7 manufacturing assumptions (D15–D17).
+10. **Agent/campaign/manufacturing policies.** M5 uses the OpenCode API with
+    env-only credentials and a fake responder in tests (D15); token cap, endpoint
+    and temperature still to confirm. M6 budgets and M7 manufacturing remain open.
 11. **Dashboard (D18).** A local prototype is built in M2; the production live
     dashboard is specified in M7, letting the user run experiments and see CAD
     artifacts and the whole experiment process.
@@ -560,7 +580,7 @@ PYTHONPATH=/home/omer/miniconda3/envs/fan-cad/lib \
   /home/omer/miniconda3/envs/fan-cad/bin/python \
   cad_autoresearch/scripts/check_environment.py
 
-# 5. Full suite with FreeCAD + FastAPI + libxfoil + OpenFOAM (173 expected passes, ~7 min)
+# 5. Full suite with FreeCAD + FastAPI + libxfoil + OpenFOAM (193 expected passes, ~7 min)
 PYTHONPATH=/home/omer/miniconda3/envs/fan-cad/lib \
   /home/omer/miniconda3/envs/fan-cad/bin/python -m pytest cad_autoresearch/tests -v
 
@@ -588,6 +608,9 @@ python3 cad_autoresearch/scripts/run_cfd.py --dry-run
 
 # 12. Real CFD case (isolated fan-cfd env):
 conda run -n fan-cfd python cad_autoresearch/scripts/run_cfd.py
+
+# 13. Agent proposal dry run (fake responder, no API call):
+python3 cad_autoresearch/scripts/propose.py --dry-run
 ```
 
 ### Regenerate B0 safely (already done at close-out; future runs still need approval)
@@ -620,7 +643,7 @@ conda create -y -n fan-cad --override-channels -c conda-forge \
 
 ## 13. One-paragraph handoff
 
-Milestones 1 through 4 are **complete and cleanly closed**. M1 delivers
+Milestones 1 through 5 are **complete and cleanly closed**. M1 delivers
 deterministic B0 CAD (45/45 checks, FCStd/STEP/STL/JSON/PNG, reproducible hash
 `sha256:4b784399…`). M2 adds the deterministic geometry-only experiment engine:
 machine-readable design space, config mutation, file-based experiment store with
@@ -629,9 +652,12 @@ failures, and a local FastAPI dashboard prototype. M3 adds a real XFOIL-backed
 2D evaluator in the isolated `fan-aero` env, per-station Reynolds numbers, an AoA
 sweep, validation cases, and honest low-Re failure preservation. M4 adds a
 full-fan OpenFOAM evaluator in the isolated `fan-cfd` env with steady MRF,
-mesh/convergence checks, and internal fan-law validation. The full suite passes
-173 tests. `cad_autoresearch` is the main/root project, with the earlier
-classifier preserved as a standalone component and never used as an evaluator.
-The correct next move is to **write the M5 spec** (LLM research agent with
-history-backed hypotheses, guardrails, and replay) after resolving the model
-and cost policy — using DEFINE→PLAN→BUILD, **not** jumping into code.
+mesh/convergence checks, and internal fan-law validation. M5 adds an OpenCode
+API-backed research agent with bounded proposals from experiment history,
+guardrails, replay, and a fake responder for all tests — no real API call was
+made. The full suite passes 193 tests. `cad_autoresearch` is the main/root
+project, with the earlier classifier preserved as a standalone component and
+never used as an evaluator. The correct next move is to **write the M6 spec**
+(autonomous campaigns, budgets, stopping rules, best-candidate registry) after
+resolving the compute/token budgets — using DEFINE→PLAN→BUILD, **not** jumping
+into code.

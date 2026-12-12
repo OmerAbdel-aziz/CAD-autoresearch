@@ -1,6 +1,6 @@
 # Spec: Intelligent Research Agent — Milestone 5 (V1)
 
-Status: proposed — awaiting human approval
+Status: implemented — M5 closed 2026-12-12
 Date: 2026-12-12
 Sources: `PROJECT_MASTER.md`, `tasks/PROJECT_PLAN.md`, M2/M3/M4 specs
 Code baseline: `cad_autoresearch` at `ca92160`
@@ -162,6 +162,23 @@ CFD/acoustic changes, dashboard changes, or classifier evaluation.
 6. Agent never returns validity/promotion fields.
 7. Pure tests pass; no real API call occurred during tests.
 8. No autonomous loop, evaluator change, dashboard change, or classifier use.
+
+## Implementation outcome (2026-12-12)
+
+M5 is implemented and verified. All tests used a fake responder; **no real API
+call was made and no credential was committed**.
+
+| Result | Evidence |
+|---|---|
+| Full suite | 193 passed, 1 skipped, 8 subtests (438.8 s) |
+| Guardrails | out-of-bounds, unknown params, missing evidence, model decision fields rejected |
+| Context | deterministic history from store records; no artifact binaries in prompts |
+| Replay | record/restore with match and explicit mismatch detection |
+| Client | env-only OpenCode config; mocked transport test; no secrets in repo |
+| CLI | `--dry-run` and `--replay` smoke tests pass without network |
+
+The OpenCode endpoint/model id, token cap, and temperature defaults remain open
+questions; no real call was attempted before they are confirmed.
 
 ## 10. Out of scope (deferred)
 

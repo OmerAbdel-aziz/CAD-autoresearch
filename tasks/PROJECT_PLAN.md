@@ -133,7 +133,7 @@ Decisions intentionally deferred to milestone specs:
 | M3 | 2D airfoil aerodynamic evaluation | Complete (2026-12-12) | G3 |
 | M4 | Full-fan CFD evaluation | Complete (2026-12-12) | G4 |
 | M4A (conditional) | Acoustic evaluation | Not started; scope decision pending | G4A |
-| M5 | Intelligent research agent | Not started | G5 |
+| M5 | Intelligent research agent | Complete (2026-12-12) | G5 |
 | M6 | Autonomous optimization campaigns | Not started | G6 |
 | M7 | Final engineering review and human approval | Not started | G7 |
 
@@ -464,7 +464,7 @@ Cross-cutting dependencies:
 | M3 | 4–6 (actual) | libxfoil integration, validation cases, low-Re failures |
 | M4 | 8–12 (actual) | OpenFOAM case writer, solver bridge, validation checks |
 | M4A (conditional) | 6–12 | Acoustic method maturity; measurement is separate |
-| M5 | 4–6 | Agent contract, guardrails, replay |
+| M5 | 4–6 (actual) | Proposal schema, guardrails, replay, OpenCode client |
 | M6 | 4–6 | Orchestration, budgets, failure recovery |
 | M7 | 2–3 | Review, final CAD, sign-off |
 | **Total (without M4A)** | **26–39** | |
@@ -525,12 +525,12 @@ Later gates:
 
 ## 11. Immediate next actions
 
-M4 is complete and G4 is passed. The next actions are:
+M5 is complete and G5 is passed. The next actions are:
 
-1. **Resolve the M5 model/provider and cost policy.**
-2. **Write `spec/SPEC-cad-autoresearch-M5.md`** — LLM research agent with
-   history-backed hypotheses, bounded proposals, guardrails, and replay.
-3. **Plan and build M5** only after its spec is approved.
+1. **Resolve M6 budgets and stopping rules** (core-hours, tokens, experiment cap).
+2. **Write `spec/SPEC-cad-autoresearch-M6.md`** — autonomous campaign loop using
+   the M5 proposer and M2/M3/M4 evaluators, with failure recovery and best-candidate registry.
+3. **Plan and build M6** only after its spec is approved.
 
 The production live dashboard remains in the M7 spec (D18); the M2 prototype is
 its API foundation.
