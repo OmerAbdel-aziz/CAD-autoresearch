@@ -16,8 +16,8 @@ Status: ready for human review. Source: `tasks/plan.md`,
 
 ## Phase 2 — Store and evaluator
 
-- [ ] Task 4: Store schema and atomic records (`engine/store.py`)
-- [ ] Task 5: Query, resume, and idempotency (`engine/store.py`)
+- [x] Task 4: Store schema and atomic records (`engine/store.py`)
+- [x] Task 5: Query, resume, and idempotency (`engine/store.py`)
 - [ ] Task 6: Evaluator protocol and geometry adapter (`engine/evaluator.py`)
 
 ### Checkpoint B — Store + evaluator
