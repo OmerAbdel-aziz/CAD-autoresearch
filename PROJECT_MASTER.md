@@ -29,6 +29,13 @@ AI proposes → CAD generator creates → engineering tools evaluate
 → human approves the final design
 ```
 
+**Project identity:** this is **one project, not two**. `fan_autoresearch/` is
+the next generation (**V2**) of the airfoil self-noise classification work in
+`airfoil_classification.ipynb` (**V1**). V1 is preserved as the ML learning
+baseline and is explicitly **not** an evaluator of new geometry. Any future use
+of its data or model inside the loop needs its own spec and must not violate
+evaluator independence.
+
 Central principles:
 
 - A researcher changes a **controlled** set of parameters.
@@ -64,12 +71,14 @@ Central principles:
 
 ---
 
-## 2. Repository: two layers
+## 2. Repository: one project, two generations
 
-| Layer | Path | Status | Role |
+| Generation | Path | Status | Role |
 |---|---|---|---|
-| Original ML learning project | `airfoil_classification.ipynb`, `README.md` | **Preserved, untouched** | PyTorch softmax multiclass classifier on NASA Airfoil Self-Noise (UCI id 291). Writes `models/airfoil_best.pth` at runtime. |
-| New engineering platform | `fan_autoresearch/` | **Milestone 1 complete and cleanly closed (2026-12-12)** | Deterministic parametric fan CAD + geometry validation + exports. |
+| **V1 — original ML learning project** | `airfoil_classification.ipynb`, `README.md` | **Preserved, untouched** | PyTorch softmax multiclass classifier on NASA Airfoil Self-Noise (UCI id 291). Writes `models/airfoil_best.pth` at runtime. |
+| **V2 — engineering platform** | `fan_autoresearch/` | **Milestone 1 complete and cleanly closed (2026-12-12)** | Deterministic parametric fan CAD + geometry validation + exports. |
+
+These are two generations of the same project, not separate projects (§1).
 
 Rules for the original layer:
 
@@ -454,6 +463,9 @@ Still requiring human input:
     budget and stopping rules, M7 manufacturing assumptions (D15–D17).
 11. **Live dashboard (D18).** Deferred to the M7 spec; the final stage must let
     the user see the CAD artifacts and the whole experiment process.
+12. **Project identity (D19).** `fan_autoresearch/` is V2 of the **same** airfoil
+    self-noise project, not a separate project; V1 notebook stays preserved and
+    is not a geometry evaluator.
 
 The full register is in `tasks/PROJECT_PLAN.md` §4.
 

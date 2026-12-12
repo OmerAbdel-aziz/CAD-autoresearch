@@ -1,8 +1,10 @@
 # fan_autoresearch — parametric fan CAD foundation
 
 This package is the deterministic CAD foundation for a future autonomous fan
-design experiment loop. It is **separate from the existing airfoil self-noise
-classifier** and does not change the notebook, its data, or its model.
+design experiment loop. It is the **next generation (V2) of this same airfoil
+self-noise project**: `airfoil_classification.ipynb` remains V1, preserved and
+untouched. The V1 classifier is **not** a geometry evaluator, and its environment,
+data, and model are not modified.
 
 ## Milestone 1 status
 

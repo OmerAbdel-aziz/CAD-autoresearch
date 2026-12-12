@@ -19,6 +19,10 @@ valid/invalid decision, and a lineage back to B0. Failures are preserved.
 This milestone is the foundation for M3–M7. It does **not** rank performance, use
 an LLM, or evaluate aerodynamics, CFD, acoustics, or manufacturability.
 
+**Project identity:** M2 is part of **V2 of the same airfoil self-noise project**.
+V1 is `airfoil_classification.ipynb`, preserved and explicitly not a geometry
+evaluator. M2 introduces no classifier dependency (D19).
+
 ## 2. Assumptions I'm making
 
 Correct these now or approve them with the spec:
@@ -40,6 +44,8 @@ Correct these now or approve them with the spec:
    remains data-only (plus the existing B0 record).
 8. Generated CAD artifacts for all candidates are retained locally on disk
    (~15 × 16 MB); they stay git-ignored.
+9. This work is an upgrade of the original airfoil classification project, not a
+   separate one; the V1 notebook and its environment stay untouched (D19).
 
 ## 3. Capability map (approved build order)
 

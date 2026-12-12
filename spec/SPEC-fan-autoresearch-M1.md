@@ -28,6 +28,9 @@ made in this milestone.
 
 ## Existing project preservation
 
+This milestone starts **V2 of the same project**; the notebook below remains V1
+and is preserved as written.
+
 The existing project is a single Jupyter notebook plus README:
 
 - `airfoil_classification.ipynb` — self-contained PyTorch classifier.

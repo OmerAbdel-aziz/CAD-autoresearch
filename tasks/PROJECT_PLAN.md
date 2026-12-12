@@ -27,6 +27,10 @@ configuration, a hypothesis, an evaluation with provenance, a decision, and a
 lineage. Failures are preserved. The evaluator is independent of the proposer.
 The LLM is a replaceable component, not the source of truth.
 
+**Project identity:** this plan continues the *same* airfoil self-noise project.
+`fan_autoresearch/` is **V2** of that work; the original classifier notebook is
+**V1**, preserved and explicitly not a geometry evaluator (D19).
+
 **Non-goals:** prompt-to-CAD, black-box optimization, a surrogate trained on the
 existing classifier, or any claim that geometry validity equals performance.
 
@@ -98,6 +102,7 @@ Resolved decisions from the 2026-12-12 planning pass:
 | D5 | Canonical FreeCAD invocation is the environment's `python` with `PYTHONPATH=<env>/lib`; `freecadcmd` is a documented generator fallback. | **Decided** | Verified on this machine; `conda run -n fan-cad python` cannot import FreeCAD. |
 | D6 | Git policy: ignore regenerable exports and archived runs; track the small experiment records; commit in logical chunks; no push. | **Decided** | Keeps history reviewable and artifacts reproducible. |
 | D18 | A **live dashboard** where the user can see CAD artifacts and the whole experiment process is deferred to the **M7 spec**, not implemented in M2–M6. | **Decided (2026-12-12)** | Final-stage visibility belongs with final review; M2 stays free of UI/database dependencies. |
+| D19 | `fan_autoresearch/` is an **upgrade (V2) of the same airfoil self-noise classification project**, not a separate project. V1 notebook stays preserved; the classifier remains non-authoritative for new geometry. | **Decided (2026-12-12)** | User direction; keeps project continuity while preserving evaluator independence. |
 
 Decisions intentionally deferred to milestone specs:
 
