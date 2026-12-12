@@ -497,12 +497,12 @@ Still to write with M2/M3/M4 specs:
 - B0 regression 45/45 and geometry hash unchanged.
 - Rerun idempotency and resume verified.
 
-### Next — M6 specification
+### Next — M6 specification (written, awaiting approval)
 
-- Write `spec/SPEC-cad-autoresearch-M6.md`: autonomous campaign orchestration
-  using the M5 proposer and M2/M3/M4 evaluators, with budgets, stopping rules,
-  failure recovery, and best-candidate registry.
-- Resolve the compute/token budgets before M6 code.
+- `spec/SPEC-cad-autoresearch-M6.md` is written with a 10-experiment budget,
+  4 core-hours per CFD point, 3-strike stopping, resume, and a documented
+  best-candidate registry.
+- Review and approve it before any M6 code.
 
 > SHIP is not yet relevant (local research tool). Use
 > `git-workflow-and-versioning` + `documentation-and-adrs` to keep history clean.
