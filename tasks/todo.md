@@ -15,10 +15,10 @@ Status: ready for implementation. Source: `tasks/plan.md`,
 ## Phase 2 — CLI and verification
 
 - [x] Task 4: `run_autonomous.py` CLI
-- [ ] Task 5: Full verification, docs, push
+- [x] Task 5: Full verification, docs, push
 
 ### Gate G6
-- [ ] Full suite passes; M1–M5 regressions green
-- [ ] No real API/solver call in tests; no secrets committed
+- [x] Full suite passes; M1–M5 regressions green
+- [x] No real API/solver call in tests; no secrets committed
 - [ ] Pushed to origin
 - [ ] Human review before M7

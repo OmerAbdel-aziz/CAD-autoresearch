@@ -190,9 +190,10 @@ The upgrade path, milestone by milestone:
   internal validation with no external fan curve claimed.
 - **M5 — Research agent:** OpenCode API-backed, bounded hypotheses from
   experiment history with evidence, replay, guardrails, and no autonomous loop.
-- **M6–M7 (planned):** autonomous campaigns with budgets and stopping rules, and
-  a final engineering review with human approval and a production live
-  dashboard.
+- **M6 — Autonomous campaigns:** budgeted, resumable loop with preserved
+  failures, stop rules, and a valid-only best-candidate registry.
+- **M7 (planned):** final engineering review with human approval and a
+  production live dashboard.
 
 The classifier was a standalone component built and tested on its own before
 the full system; it is not an evaluator of new geometry. The notebook, its data

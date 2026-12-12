@@ -1,6 +1,6 @@
 # Spec: Autonomous Optimization Campaigns — Milestone 6 (V1)
 
-Status: proposed — awaiting human approval
+Status: implemented — M6 closed 2026-12-12
 Date: 2026-12-12
 Sources: `PROJECT_MASTER.md`, `tasks/PROJECT_PLAN.md`, M2–M5 specs
 Code baseline: `cad_autoresearch` at `fed0e01`
@@ -177,6 +177,22 @@ production dashboard code.
 6. Geometry-only campaigns explicitly state no ranking was possible.
 7. Evaluator authority preserved; no agent-supplied validity accepted.
 8. Full suite passes; no real API/solver call in tests; no secrets committed.
+
+## Implementation outcome (2026-12-12)
+
+M6 is implemented and verified. All tests used fake proposer/evaluator/generator;
+**no OpenCode API call and no solver run occurred during verification**.
+
+| Result | Evidence |
+|---|---|
+| Full suite | 208 passed, 1 skipped, 8 subtests (418.9 s) |
+| Stop rules | 10-run cap, 4 core-hour cap, and 3-strike stop enforced and recorded |
+| Failure policy | every attempt recorded in M2 schema v2; failures preserved, no silent retry |
+| Resume | state persists spent budget/strikes; rerun adds no duplicate records |
+| Registry | valid-only, metric-based best candidate; geometry-only states no ranking |
+| CLI | `--dry-run` deterministic; real mode requires env-configured API and evaluator |
+
+The best-candidate registry is not a promotion; final approval remains M7.
 
 ## 12. Out of scope (deferred)
 

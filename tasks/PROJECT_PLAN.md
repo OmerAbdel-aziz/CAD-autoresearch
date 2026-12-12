@@ -134,7 +134,7 @@ Decisions intentionally deferred to milestone specs:
 | M4 | Full-fan CFD evaluation | Complete (2026-12-12) | G4 |
 | M4A (conditional) | Acoustic evaluation | Not started; scope decision pending | G4A |
 | M5 | Intelligent research agent | Complete (2026-12-12) | G5 |
-| M6 | Autonomous optimization campaigns | Not started | G6 |
+| M6 | Autonomous optimization campaigns | Complete (2026-12-12) | G6 |
 | M7 | Final engineering review and human approval | Not started | G7 |
 
 ### M0 — M1 close-out (complete)
@@ -465,7 +465,7 @@ Cross-cutting dependencies:
 | M4 | 8–12 (actual) | OpenFOAM case writer, solver bridge, validation checks |
 | M4A (conditional) | 6–12 | Acoustic method maturity; measurement is separate |
 | M5 | 4–6 (actual) | Proposal schema, guardrails, replay, OpenCode client |
-| M6 | 4–6 | Orchestration, budgets, failure recovery |
+| M6 | 4–6 (actual) | Budgets, registry, autonomous runner, CLI |
 | M7 | 2–3 | Review, final CAD, sign-off |
 | **Total (without M4A)** | **26–39** | |
 
@@ -525,12 +525,13 @@ Later gates:
 
 ## 11. Immediate next actions
 
-M5 is complete and G5 is passed. The next actions are:
+M6 is complete and G6 is passed. The next actions are:
 
-1. **Resolve M6 budgets and stopping rules** (core-hours, tokens, experiment cap).
-2. **Write `spec/SPEC-cad-autoresearch-M6.md`** — autonomous campaign loop using
-   the M5 proposer and M2/M3/M4 evaluators, with failure recovery and best-candidate registry.
-3. **Plan and build M6** only after its spec is approved.
+1. **Resolve M7 manufacturing assumptions and dashboard scope.**
+2. **Write `spec/SPEC-cad-autoresearch-M7.md`** — final engineering review,
+   baseline-vs-optimized report, final CAD, structural/manufacturing assessment,
+   production dashboard, and human approval.
+3. **Plan and build M7** only after its spec is approved.
 
 The production live dashboard remains in the M7 spec (D18); the M2 prototype is
 its API foundation.

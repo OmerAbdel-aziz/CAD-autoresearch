@@ -173,7 +173,7 @@ D1 (2026-12-12): top-level airfoil parameters are authoritative and continuous;
 | **M4** | Full fan CFD | Rotor simulation (e.g. OpenFOAM), fan-level performance, convergence/validation criteria | **Complete and closed (2026-12-12)** |
 | **M4A** (conditional) | Acoustic evaluation | Aeroacoustic simulation or physical measurement — **never the classifier**; scope decision pending | Not started |
 | **M5** | Intelligent research agent | LLM hypotheses using history, trade-off reasoning, evidence-backed proposals | **Complete and closed (2026-12-12)** |
-| **M6** | Autonomous optimization campaigns | Full loop, best-candidate maintenance, failure recovery, budgets/stopping rules | Not started |
+| **M6** | Autonomous optimization campaigns | Full loop, best-candidate maintenance, failure recovery, budgets/stopping rules | **Complete and closed (2026-12-12)** |
 | **M7** | Final engineering review | Baseline-vs-optimized report, final CAD, structural/manufacturing review, **human approval** | Not started |
 
 > **Planning gap:** the evaluation ladder below lists acoustic evaluation as
@@ -295,9 +295,21 @@ Both are reported; B0 is **not** silently altered.
 
 No real API call was made; endpoint/model, token cap, and temperature remain open.
 
+### Milestone 6 (verified 2026-12-12)
+
+| Piece | Status | Evidence |
+|---|---|---|
+| Budgets/stops | ✅ | 10 runs, 4 core-hours, 3 strikes; recorded stop reasons |
+| Registry | ✅ | valid-only, metric-based best candidate; geometry-only states no ranking |
+| Runner | ✅ | full loop with fakes; failures preserved; resume without duplicates |
+| CLI | ✅ | `--dry-run` deterministic; real mode requires env-configured API/evaluator |
+| Full suite | ✅ | 208 passed, 1 skipped, 8 subtests (418.9 s) |
+
+No real API/solver call occurred during M6 verification; final promotion remains M7.
+
 ---
 
-## 6. Known defects / debt (state after M5 close-out)
+## 6. Known defects / debt (state after M6 close-out)
 
 Resolved at close-out (2026-12-12):
 
@@ -370,6 +382,9 @@ cad_autoresearch/
   agent/proposer.py                   ← bounded LLM proposal construction
   agent/replay.py                     ← record/replay proposals
   agent/opencode_client.py            ← env-configured OpenCode API client
+  campaign/budgets.py                 ← campaign caps and stop rules
+  campaign/registry.py                ← valid-only best-candidate registry
+  campaign/runner.py                  ← autonomous loop orchestration
   engine/design_space.py              ← bounds, mutation, derived-field recomputation
   engine/evaluator.py                 ← evaluator protocol + geometry adapter
   engine/store.py                     ← v2 records, index, query, resume, archives
@@ -497,12 +512,12 @@ Still to write with M2/M3/M4 specs:
 - B0 regression 45/45 and geometry hash unchanged.
 - Rerun idempotency and resume verified.
 
-### Next — M6 specification (written, awaiting approval)
+### Next — M7 specification
 
-- `spec/SPEC-cad-autoresearch-M6.md` is written with a 10-experiment budget,
-  4 core-hours per CFD point, 3-strike stopping, resume, and a documented
-  best-candidate registry.
-- Review and approve it before any M6 code.
+- Write `spec/SPEC-cad-autoresearch-M7.md`: final engineering review,
+  baseline-vs-optimized report, final CAD, structural/manufacturing assessment,
+  production live dashboard, and explicit human approval.
+- Resolve manufacturing process assumptions and dashboard scope before M7 code.
 
 > SHIP is not yet relevant (local research tool). Use
 > `git-workflow-and-versioning` + `documentation-and-adrs` to keep history clean.
@@ -580,7 +595,7 @@ PYTHONPATH=/home/omer/miniconda3/envs/fan-cad/lib \
   /home/omer/miniconda3/envs/fan-cad/bin/python \
   cad_autoresearch/scripts/check_environment.py
 
-# 5. Full suite with FreeCAD + FastAPI + libxfoil + OpenFOAM (193 expected passes, ~7 min)
+# 5. Full suite with FreeCAD + FastAPI + libxfoil + OpenFOAM (208 expected passes, ~7 min)
 PYTHONPATH=/home/omer/miniconda3/envs/fan-cad/lib \
   /home/omer/miniconda3/envs/fan-cad/bin/python -m pytest cad_autoresearch/tests -v
 
@@ -611,6 +626,9 @@ conda run -n fan-cfd python cad_autoresearch/scripts/run_cfd.py
 
 # 13. Agent proposal dry run (fake responder, no API call):
 python3 cad_autoresearch/scripts/propose.py --dry-run
+
+# 14. Autonomous campaign dry run (fakes, no API/solver):
+python3 cad_autoresearch/scripts/run_autonomous.py --campaign A2 --dry-run
 ```
 
 ### Regenerate B0 safely (already done at close-out; future runs still need approval)
@@ -643,7 +661,7 @@ conda create -y -n fan-cad --override-channels -c conda-forge \
 
 ## 13. One-paragraph handoff
 
-Milestones 1 through 5 are **complete and cleanly closed**. M1 delivers
+Milestones 1 through 6 are **complete and cleanly closed**. M1 delivers
 deterministic B0 CAD (45/45 checks, FCStd/STEP/STL/JSON/PNG, reproducible hash
 `sha256:4b784399…`). M2 adds the deterministic geometry-only experiment engine:
 machine-readable design space, config mutation, file-based experiment store with
@@ -655,9 +673,11 @@ full-fan OpenFOAM evaluator in the isolated `fan-cfd` env with steady MRF,
 mesh/convergence checks, and internal fan-law validation. M5 adds an OpenCode
 API-backed research agent with bounded proposals from experiment history,
 guardrails, replay, and a fake responder for all tests — no real API call was
-made. The full suite passes 193 tests. `cad_autoresearch` is the main/root
+made. M6 adds the autonomous campaign loop with 10-run/4-core-hour/3-strike
+budgets, resumable state, preserved failures, and a valid-only best-candidate
+registry. The full suite passes 208 tests. `cad_autoresearch` is the main/root
 project, with the earlier classifier preserved as a standalone component and
-never used as an evaluator. The correct next move is to **write the M6 spec**
-(autonomous campaigns, budgets, stopping rules, best-candidate registry) after
-resolving the compute/token budgets — using DEFINE→PLAN→BUILD, **not** jumping
+never used as an evaluator. The correct next move is to **write the M7 spec**
+(final review, baseline-vs-optimized report, structural/manufacturing review,
+production dashboard, human approval) — using DEFINE→PLAN→BUILD, **not** jumping
 into code.
