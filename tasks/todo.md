@@ -5,13 +5,13 @@ Status: ready for implementation. Source: `tasks/plan.md`,
 
 ## Phase 1 — Pure CFD foundation
 
-- [ ] Task 1: CFD conditions and config (`cfd/conditions.py`, `configs/cfd_b0.json`)
-- [ ] Task 2: Case writer (`cfd/case.py`, `scripts/run_cfd.py`)
-- [ ] Task 3: Adapter with fake runner (`cfd/openfoam_adapter.py`)
+- [x] Task 1: CFD conditions and config (`cfd/conditions.py`, `configs/cfd_b0.json`)
+- [x] Task 2: Case writer (`cfd/case.py`, `scripts/run_cfd.py`)
+- [x] Task 3: Adapter with fake runner (`cfd/openfoam_adapter.py`)
 
 ### Checkpoint A
-- [ ] Pure tests pass without OpenFOAM
-- [ ] `run_cfd.py --dry-run` deterministic
+- [x] Pure tests pass without OpenFOAM
+- [x] `run_cfd.py --dry-run` deterministic
 
 ## Phase 2 — Real solver and integration
 

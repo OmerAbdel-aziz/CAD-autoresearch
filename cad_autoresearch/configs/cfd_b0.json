@@ -1,0 +1,27 @@
+{
+  "schema_version": "cfd-conditions-v1",
+  "baseline_config": "baseline_b0.json",
+  "air": {
+    "temperature_c": 20.0,
+    "density_kg_m3": 1.2,
+    "kinematic_viscosity_m2_s": 1.5e-5
+  },
+  "solver": {
+    "name": "simpleFoam",
+    "rotating_zone": "MRF",
+    "max_iterations": 2000,
+    "residual_target": 0.0001
+  },
+  "mesh": {
+    "coarse_cells": 200000,
+    "fine_cells": 600000,
+    "comparison_tolerance": 0.05
+  },
+  "operating": {
+    "inlet_velocities_m_s": [0.5, 1.0, 1.5, 2.0, 2.5]
+  },
+  "validation": {
+    "off_design_rpm": 4000.0,
+    "fan_law_tolerance": 0.15
+  }
+}
