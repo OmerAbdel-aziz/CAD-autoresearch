@@ -6,11 +6,11 @@ Status: ready for implementation. Source: `tasks/plan.md`,
 ## Phase 1 — Pure aero foundation
 
 - [x] Task 1: Aero conditions module and config (`aero/conditions.py`, `configs/aero_b0.json`)
-- [ ] Task 2: Station coordinate writer (`aero/coordinates.py`, `scripts/run_aero.py`)
+- [x] Task 2: Station coordinate writer (`aero/coordinates.py`, `scripts/run_aero.py`)
 
 ### Checkpoint A
-- [ ] Pure tests pass without XFOIL
-- [ ] `run_aero.py --dry-run` emits deterministic values
+- [x] Pure tests pass without XFOIL
+- [x] `run_aero.py --dry-run` emits deterministic values
 
 ## Phase 2 — Evaluator and environment
 
