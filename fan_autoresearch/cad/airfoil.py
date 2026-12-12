@@ -126,28 +126,48 @@ def camber_line(
     return yc, dyc
 
 
-def generate_naca_profile(
-    designation: str,
+def generate_parametric_profile(
+    max_camber: float,
+    camber_position: float,
+    max_thickness: float,
     chord_mm: float,
     n_points: int = 81,
     close_trailing_edge: bool = True,
+    designation: str = "custom",
 ) -> AirfoilProfile:
-    """Generate a closed NACA four-digit profile scaled to ``chord_mm``.
+    """Generate a closed profile from explicit continuous NACA parameters.
 
-    ``n_points`` is the number of cosine-spaced samples per surface.  The
-    outline contains no repeated consecutive points and is deterministic.
+    ``designation`` is only a label; geometry is driven by the three explicit
+    parameters.  ``n_points`` is the number of cosine-spaced samples per
+    surface.  The outline contains no repeated consecutive points and is
+    deterministic.
     """
 
+    for name, value in (
+        ("max_camber", max_camber),
+        ("camber_position", camber_position),
+        ("max_thickness", max_thickness),
+    ):
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+            raise ValueError(f"{name} must be a finite number")
     if not math.isfinite(chord_mm) or chord_mm <= 0.0:
         raise ValueError("chord_mm must be a positive finite number")
-    m, p, t = parse_designation(designation)
+    if max_camber < 0.0:
+        raise ValueError("max_camber must be >= 0")
+    if not 0.0 <= camber_position <= 1.0:
+        raise ValueError("camber_position must lie in [0, 1]")
+    if max_camber > 0.0 and not 0.0 < camber_position < 1.0:
+        raise ValueError("camber_position must lie strictly inside (0, 1) when cambered")
+    if max_thickness <= 0.0:
+        raise ValueError("max_thickness must be > 0")
+
     xs = cosine_spacing(n_points)
 
     upper: list[Point2D] = []
     lower: list[Point2D] = []
     for x in xs:
-        yt = thickness_distribution(x, t, close_trailing_edge)
-        yc, dyc = camber_line(x, m, p)
+        yt = thickness_distribution(x, max_thickness, close_trailing_edge)
+        yc, dyc = camber_line(x, max_camber, camber_position)
         theta = math.atan(dyc)
         sin_theta = math.sin(theta)
         cos_theta = math.cos(theta)
@@ -178,6 +198,26 @@ def generate_naca_profile(
         max_camber_mm=max_camber_mm,
         max_thickness_mm=max_thickness_mm,
         close_trailing_edge=close_trailing_edge,
+    )
+
+
+def generate_naca_profile(
+    designation: str,
+    chord_mm: float,
+    n_points: int = 81,
+    close_trailing_edge: bool = True,
+) -> AirfoilProfile:
+    """Generate a closed NACA four-digit profile scaled to ``chord_mm``."""
+
+    max_camber, camber_position, max_thickness = parse_designation(designation)
+    return generate_parametric_profile(
+        max_camber,
+        camber_position,
+        max_thickness,
+        chord_mm,
+        n_points=n_points,
+        close_trailing_edge=close_trailing_edge,
+        designation=designation,
     )
 
 

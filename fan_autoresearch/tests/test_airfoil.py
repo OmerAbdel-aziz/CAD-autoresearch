@@ -6,6 +6,7 @@ from fan_autoresearch.cad.airfoil import (
     camber_line,
     cosine_spacing,
     generate_naca_profile,
+    generate_parametric_profile,
     parse_designation,
     thickness_distribution,
 )
@@ -116,6 +117,40 @@ class TestEquationHelpers(unittest.TestCase):
 
     def test_symmetric_camber_zero(self):
         self.assertEqual(camber_line(0.3, 0.0, 0.0), (0.0, 0.0))
+
+
+class TestParametricAirfoil(unittest.TestCase):
+    def test_reproduces_legacy_naca_4412_profile_exactly(self):
+        legacy = generate_naca_profile("4412", chord_mm=100.0, n_points=81)
+
+        parametric = generate_parametric_profile(
+            0.04, 0.40, 0.12, chord_mm=100.0, n_points=81, designation="4412"
+        )
+
+        self.assertEqual(parametric, legacy)
+
+    def test_continuous_parameters_are_honored(self):
+        profile = generate_parametric_profile(
+            0.045, 0.42, 0.13, chord_mm=100.0, n_points=201,
+            designation="m4.50-p42.0-t13.00",
+        )
+
+        self.assertAlmostEqual(profile.max_camber_mm / 100.0, 0.045, delta=2e-4)
+        # Measured vertical thickness is slightly below design thickness for a
+        # cambered section because the surfaces are offset normal to the camber
+        # line; 5e-4 is a documented sampling/measurement tolerance.
+        self.assertAlmostEqual(profile.max_thickness_mm / 100.0, 0.13, delta=5e-4)
+        self.assertEqual(profile.designation, "m4.50-p42.0-t13.00")
+
+    def test_rejects_non_finite_or_out_of_range_parameters(self):
+        for args in (
+            (-0.01, 0.4, 0.12),
+            (0.04, -0.1, 0.12),
+            (0.04, 1.1, 0.12),
+            (0.04, 0.4, 0.0),
+        ):
+            with self.subTest(args=args), self.assertRaises(ValueError):
+                generate_parametric_profile(*args, chord_mm=100.0)
 
 
 class TestScalingAndDeterminism(unittest.TestCase):

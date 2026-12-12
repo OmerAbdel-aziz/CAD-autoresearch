@@ -11,7 +11,7 @@ import math
 from typing import Iterable
 
 from ..config import FanConfig, StationConfig, interpolated_station
-from .airfoil import AirfoilProfile, Point2D, generate_naca_profile
+from .airfoil import AirfoilProfile, Point2D, generate_parametric_profile
 
 
 @dataclass(frozen=True)
@@ -104,11 +104,14 @@ def build_section(
 ) -> BladeSection:
     """Generate and transform one airfoil section."""
 
-    profile = generate_naca_profile(
-        config.airfoil.designation,
+    profile = generate_parametric_profile(
+        config.airfoil.max_camber,
+        config.airfoil.camber_position,
+        config.airfoil.max_thickness,
         station.chord_mm,
         n_points=config.airfoil.points_per_surface,
         close_trailing_edge=config.airfoil.close_trailing_edge,
+        designation=config.airfoil.designation,
     )
     radial, chord_axis, thickness_axis = section_basis(azimuth_deg, station.pitch_deg)
     points = tuple(

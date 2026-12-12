@@ -6,7 +6,7 @@ Status: ready for human review. Source: `tasks/plan.md`,
 ## Phase 1 — Design space and mutation
 
 - [x] Task 1: Design-space schema and loader (`configs/design_space_b0.json`, `engine/design_space.py`)
-- [ ] Task 2: Airfoil generation from explicit parameters (`cad/airfoil.py`, `cad/blade.py`)
+- [x] Task 2: Airfoil generation from explicit parameters (`cad/airfoil.py`, `cad/blade.py`)
 - [ ] Task 3: Config label semantics and mutation API (`config.py`, `engine/design_space.py`)
 
 ### Checkpoint A — Pure foundation
