@@ -18,11 +18,11 @@ Status: ready for human review. Source: `tasks/plan.md`,
 
 - [x] Task 4: Store schema and atomic records (`engine/store.py`)
 - [x] Task 5: Query, resume, and idempotency (`engine/store.py`)
-- [ ] Task 6: Evaluator protocol and geometry adapter (`engine/evaluator.py`)
+- [x] Task 6: Evaluator protocol and geometry adapter (`engine/evaluator.py`)
 
 ### Checkpoint B — Store + evaluator
-- [ ] Record/index/resume tests pass headlessly
-- [ ] Fake evaluator satisfies the contract
+- [x] Record/index/resume tests pass headlessly
+- [x] Fake evaluator satisfies the contract
 
 ## Phase 3 — Campaign runner
 
