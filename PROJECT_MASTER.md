@@ -1,0 +1,541 @@
+# PROJECT MASTER — Autonomous Fan Engineering Research System
+
+> **Purpose of this file:** session-independent handoff. Any new agent or human
+> should read this before planning or coding. It records the project's intent,
+> the *verified* current state, the milestone roadmap, the open decisions, and
+> the correct next move. It follows the lifecycle of
+> [`addyosmani/agent-skills`](https://github.com/addyosmani/agent-skills):
+> **DEFINE → PLAN → BUILD → VERIFY → REVIEW → SHIP**.
+>
+> **Last verified:** 2026-12-12 (M1 close-out; code, artifacts, and the full
+> FreeCAD suite inspected directly).
+> **Do not trust this file over the code.** Re-verify with the commands in
+> §12 before acting.
+
+---
+
+## 1. What we are building (the intent)
+
+An **autonomous AI engineering research system**, inspired by
+[Karpathy's autoresearch](https://github.com/karpathy/autoresearch), applied to
+**physical design** instead of ML training.
+
+The product is **not** a CAD generator, a text-to-CAD chatbot, or a one-shot
+optimizer. The product is the **experiment loop**:
+
+```
+AI proposes → CAD generator creates → engineering tools evaluate
+→ experiment engine judges → results recorded → AI learns → repeat
+→ human approves the final design
+```
+
+Central principles:
+
+- A researcher changes a **controlled** set of parameters.
+- Every experiment has a **measurable objective** and an **explicit decision rule**.
+- Experiments are **independent, reproducible, and preserved** — including failures.
+- Successful changes are kept; unsuccessful ones are rejected from the current
+  best but **never deleted from history**.
+- The loop repeats; the researcher learns from prior experiments.
+- The **experiment engine is the heart**; the LLM is only one replaceable component.
+
+### What makes it different
+
+| Naive alternative | Why ours is different |
+|---|---|
+| CAD-from-prompt tool | We produce inspectable CAD **and** a reproducible research log with lineage. |
+| Chatbot that "designs" | An independent, replaceable evaluator and a fixed decision rule judge every candidate. |
+| Black-box optimization | Every experiment is inspectable: what changed, why, expected, actual, accepted/rejected. Failures are retained. |
+| ML surrogate | The existing notebook is **not** allowed to score new 3D geometry. |
+
+### Non-negotiable engineering integrity
+
+- Never fabricate evaluation results.
+- Never confuse **CAD validity** with **physical performance**.
+- Never claim a 2D airfoil analysis proves full-fan performance.
+- Never claim the classifier evaluates arbitrary CAD geometry.
+- Never promote invalid geometry.
+- Never overwrite the baseline.
+- Never silently modify engineering constraints.
+- Preserve unsuccessful experiments.
+- Record exact configurations and evaluation settings.
+- Distinguish measured results, estimates, assumptions, and illustrative examples.
+- Final design acceptance stays **under human control**.
+
+---
+
+## 2. Repository: two layers
+
+| Layer | Path | Status | Role |
+|---|---|---|---|
+| Original ML learning project | `airfoil_classification.ipynb`, `README.md` | **Preserved, untouched** | PyTorch softmax multiclass classifier on NASA Airfoil Self-Noise (UCI id 291). Writes `models/airfoil_best.pth` at runtime. |
+| New engineering platform | `fan_autoresearch/` | **Milestone 1 complete and cleanly closed (2026-12-12)** | Deterministic parametric fan CAD + geometry validation + exports. |
+
+Rules for the original layer:
+
+- Do **not** edit or replace the notebook.
+- Do **not** rewrite existing README content. Append-only links are permitted.
+- Do **not** install/upgrade packages in the notebook's environment.
+- The classifier's outputs are **not** engineering evidence for new geometry.
+
+Git state (verified 2026-12-12):
+
+- Base history: `c32a90c complete notebook` (original notebook + README).
+- M1 close-out commits:
+  - `61e1df4` chore: ignore regenerable CAD exports and caches
+  - `0cfb04e` feat(fan): add deterministic B0 CAD generator and validation (M1)
+  - `cb3b237` docs: close out M1 with verified status and corrected commands
+  - `e691d00` docs: add whole-project plan for M1 close-out through M7
+- This handoff update is committed immediately after those.
+- `fan_autoresearch/exports/` and archived runs are ignored; the small
+  `fan_autoresearch/experiments/B0/experiment.json` record is tracked.
+
+---
+
+## 3. The engineering problem and baseline (B0)
+
+Initial physical problem: **small axial electronics cooling fan**.
+
+### Baseline (provisional — never present as validated/commercial)
+
+| Parameter | Value |
+|---|---:|
+| Frame W × H × D | 40 × 40 × 10 mm |
+| Duct inner diameter | 38 mm |
+| Rotor diameter | 36 mm |
+| Hub diameter | 14 mm |
+| Blade count | 5 |
+| RPM | 5,000 |
+| Supply voltage | 12 V |
+| Airfoil | NACA 4412 (4% camber @ 40%, 12% thickness) |
+| Root / tip radius | 7 / 18 mm |
+| Root / tip chord | 9.0 / 5.5 mm |
+| Root / tip pitch | 35° / 20° |
+| Rotor axis | global +Z; rotor plane XY; blades at 72° |
+| Nominal tip clearance | 1.0 mm |
+
+Radial stations (verified in `fan_autoresearch/configs/baseline_b0.json`):
+
+| Station | Radius (mm) | Chord (mm) | Pitch (°) |
+|---|---:|---:|---:|
+| Root | 7.00 | 9.000 | 35.00 |
+| 25% | 9.75 | 8.125 | 31.25 |
+| 50% | 12.50 | 7.250 | 27.50 |
+| 75% | 15.25 | 6.375 | 23.750 |
+| Tip | 18.00 | 5.500 | 20.00 |
+
+The baseline JSON **matches this brief exactly** as of the last verification.
+
+### Design space for the first campaign (M2+)
+
+Adjustable (envisioned):
+
+| Parameter | Min | Baseline | Max |
+|---|---:|---:|---:|
+| Max camber | 2% | 4% | 6% |
+| Max thickness | 8% | 12% | 16% |
+| Camber position | 30% | 40% | 50% |
+| Root pitch | 25° | 35° | 45° |
+| Tip pitch | 10° | 20° | 30° |
+| Root chord | 7 mm | 9 mm | 11 mm |
+| Tip chord | 4 mm | 5.5 mm | 7 mm |
+
+Fixed initially: frame dimensions, rotor/duct dimensions, blade count, RPM,
+supply voltage, number of radial stations.
+
+**This design space is not yet encoded anywhere in the repo.** It is a required
+M2 artifact (machine-readable, with bounds and derived-field rules). Decision
+D1 (2026-12-12): top-level airfoil parameters are authoritative and continuous;
+`designation` and `stations` are derived labels/values.
+
+---
+
+## 4. Milestone roadmap (from the master briefing)
+
+| # | Milestone | Outcome | Status |
+|---|---|---|---|
+| **M1** | Baseline CAD generation | B0 geometry + validation + exports + conventions | **Complete and cleanly closed (2026-12-12)** |
+| **M2** | Deterministic experiment engine | Experiment records, design-space variation, geometry-only evaluation, keep/reject lifecycle, repeatable campaigns. **No LLM.** | **Not started — spec is the next action** |
+| **M3** | Aerodynamic evaluation | Real 2D airfoil analysis (e.g. XFOIL), documented operating conditions, reliable metrics | Not started |
+| **M4** | Full fan CFD | Rotor simulation (e.g. OpenFOAM), fan-level performance, convergence/validation criteria | Not started |
+| **M4A** (conditional) | Acoustic evaluation | Aeroacoustic simulation or physical measurement — **never the classifier**; scope decision pending | Not started |
+| **M5** | Intelligent research agent | LLM hypotheses using history, trade-off reasoning, evidence-backed proposals | Not started |
+| **M6** | Autonomous optimization campaigns | Full loop, best-candidate maintenance, failure recovery, budgets/stopping rules | Not started |
+| **M7** | Final engineering review | Baseline-vs-optimized report, final CAD, structural/manufacturing review, **human approval** | Not started |
+
+> **Planning gap:** the evaluation ladder below lists acoustic evaluation as
+> level 4, but the original milestone roadmap did not assign it to a milestone.
+> `tasks/PROJECT_PLAN.md` proposes a conditional M4A gate before M5; this
+> awaits human decision (D11).
+
+Do **not** collapse milestones into one pass. Each must be independently
+verifiable before the next begins.
+
+### Evaluation ladder (progressive, replaceable)
+
+1. **Geometric validation** — valid solids, connectivity, thickness, clearances, exports. *(Implemented.)*
+2. **Airfoil aerodynamics** — XFOIL-class 2D lift/drag, clearly *not* full-fan performance.
+3. **Full-fan CFD** — flow rate, pressure rise, torque, power, convergence.
+4. **Acoustic evaluation** — aeroacoustic simulation or physical measurement (never the classifier).
+
+Each evaluator must record methodology, settings, limitations, and actual results.
+
+---
+
+## 5. Verified current state (Milestone 1)
+
+### What works (evidence)
+
+| Piece | Status | Evidence |
+|---|---|---|
+| JSON loader + validation | ✅ | `baseline_b0.json` validates; invalid configs raise `ConfigError` |
+| NACA 4-digit generator | ✅ | Pure stdlib; closed TE, cosine spacing, 81 samples/surface |
+| Blade sections + transforms | ✅ | Pitch measured from rotor plane (0° tangential, 90° axial); 50%-chord axis; 1.5 mm root embed |
+| Rotor + hub fusion | ✅ | One valid connected rotor solid; volume ≈ 1481.7 mm³ |
+| Housing | ✅ | 40×40×10 box minus 38 mm duct; one valid solid; volume ≈ 4658.9 mm³ |
+| Validation + clearance | ✅ | **45 checks, 0 failed** |
+| Exports | ✅ | FCStd, STEP (combined + rotor + housing), STL, `validation.json`, `experiment.json`, `preview.png` |
+| Determinism | ✅ | Fresh `/tmp` regeneration produced **identical** geometry hash `sha256:4b784399…` |
+| Pure tests | ✅ | 75 ran, 62 executed, 13 FreeCAD tests skipped |
+| Full FreeCAD suite | ✅ (2026-12-12) | 75/75 passed in 160.5 s |
+
+### Measured B0 values (do not round away the honesty)
+
+| Quantity | Value |
+|---|---:|
+| Tip-station radius | 18.0 mm |
+| **Actual rotor envelope radius** | **18.1863 mm** |
+| Duct radius | 19.0 mm |
+| Nominal tip-station clearance | 1.0 mm |
+| **Actual envelope clearance** | **0.8137 mm** |
+| Min nominal section thickness | 0.6600 mm |
+| Min measured section thickness | 0.6592 mm |
+| Rotor/housing common volume | 0.0 mm³ |
+
+Close-out evidence (2026-12-12): B0 was regenerated with `--force` (the previous
+run is archived under `20261212T114951Z`, not deleted); the report contains the
+current thickness keys; the geometry hash reproduces `sha256:4b784399…`.
+
+**Important:** the nominal 1.0 mm clearance is at the tip *station*. Because
+sections are planes tangent to their station cylinders, chordwise offsets push
+the actual envelope to ~18.186 mm, so the real envelope clearance is ~0.814 mm.
+Both are reported; B0 is **not** silently altered.
+
+### Environment (verified)
+
+- Base `python3`: **3.12.3**; `torch`, `sklearn`, `ucimlrepo` **missing**
+  (so the notebook cannot run here as-is — that is acceptable; do not modify it).
+- Isolated CAD env `fan-cad`: **Python 3.11.18**, **FreeCAD 1.1.3**,
+  pytest 9.2.0, matplotlib 3.11.2, numpy 2.4.6.
+- **FreeCAD import caveat:** the env's plain `python` needs
+  `PYTHONPATH=/home/omer/miniconda3/envs/fan-cad/lib`; `freecadcmd` works
+  directly. `conda run -n fan-cad python …` **fails** to import FreeCAD.
+- `.gitignore` excludes `fan_autoresearch/exports/` (~31 MB including the
+  archived run), caches, and notebook runtime output; the experiment record is
+  tracked.
+
+---
+
+## 6. Known defects / debt (state after M1 close-out)
+
+Resolved at close-out (2026-12-12):
+
+1. **Stale B0 artifacts** — regenerated with `--force`; the previous run is
+   archived, not deleted. `validation.json` now contains
+   `min_nominal_section_thickness_mm` and
+   `min_measured_section_thickness_mm`.
+2. **Wrong README command** — docs now use the verified
+   `PYTHONPATH=<env>/lib <env>/bin/python` invocation; `freecadcmd` is documented
+   as the generator fallback.
+3. **No `.gitignore`** — added; exports, archived runs, caches, and notebook
+   `models/` output are ignored. `experiments/B0/experiment.json` is tracked.
+4. **Docs lag reality** — M1 spec, plan, and todo now reflect verified status and
+   measured values.
+
+Still open for M2:
+
+5. **Derived-field recomputation** — the semantics are decided (D1: continuous
+   top-level params authoritative; designation and stations derived), but the
+   mutation/recomputation path is not implemented. This remains the first M2
+   build slice.
+6. **No objective function** — geometry-only can gate validity, not rank
+   performance. M2 uses a valid/invalid rule only (D2); performance ranking
+   waits for M3.
+7. **No acoustic milestone** — the evaluation ladder lists acoustics but the
+   original roadmap did not assign it. See the M4A proposal in §4 and
+   `tasks/PROJECT_PLAN.md`.
+
+---
+
+## 7. What exists where (file map)
+
+```
+.gitignore                            ← ignores exports, archived runs, caches
+PROJECT_MASTER.md                     ← this handoff
+README.md                             ← original project (append-only edits allowed)
+airfoil_classification.ipynb          ← DO NOT EDIT
+spec/SPEC-fan-autoresearch-M1.md      ← M1 spec (implemented; close-out recorded)
+tasks/plan.md, tasks/todo.md          ← M1 plan/checklists (complete)
+tasks/PROJECT_PLAN.md                 ← whole-project plan M1–M7 + decision register
+
+fan_autoresearch/
+  __init__.py                         ← version 0.1.0, GENERATOR_NAME
+  config.py                           ← dataclasses + validation (stdlib only)
+  configs/baseline_b0.json            ← single source of truth for B0
+  cad/airfoil.py                      ← NACA 4-digit math (no FreeCAD)
+  cad/blade.py                        ← stations, pitch basis, sections, root embed
+  cad/rotor.py                        ← hub + blade fusion
+  cad/housing.py                      ← frame minus duct
+  cad/generator.py                    ← orchestration, exports, experiment record
+  cad/freecad_runtime.py              ← availability/version detection
+  evaluation/geometry_validator.py    ← solid/bbox/volume/thickness/export checks
+  evaluation/clearance_validator.py   ← nominal + envelope + axial clearance
+  evaluation/report.py                ← report schema, geometry hash, experiment record
+  evaluation/preview.py               ← matplotlib render of tessellation (Agg)
+  scripts/check_environment.py
+  scripts/generate_baseline.py        ← --dry-run / --force / --output / --experiments
+  scripts/validate_baseline.py
+  tests/                              ← 4 test modules (pure + FreeCAD integration)
+  exports/B0/                         ← generated artifacts (fresh; git-ignored)
+  experiments/B0/experiment.json      ← fresh B0 record (tracked)
+  README.md                           ← module docs (commands and values verified)
+```
+
+### Reusable interface (keep it stable)
+
+```python
+from fan_autoresearch.cad.generator import generate_baseline
+
+result = generate_baseline(
+    config_path, output_dir, experiments_dir,
+    archive_existing=False, render=True, hypothesis="...",
+)
+```
+
+The CAD subsystem is already reusable independently of any agent. The
+**evaluator is not yet an interface** — "geometry-only" is baked into
+`report.make_experiment_record`. M3+ needs an evaluator contract.
+
+---
+
+## 8. Architecture gaps and risks (for planning)
+
+### Mapping to the target architecture
+
+```
+Engineering spec / design space   → only baseline JSON; NO design space/bounds
+AI research agent                 → absent (correctly deferred)
+Parametric CAD                    → ✅ complete for B0
+Engineering evaluation            → ✅ L1 geometry only; L2–L4 absent
+Experiment engine                 → ✗ single-record generator only
+Experiment memory/history         → ✗ one record; no store/query
+Human oversight                   → ✗ decision="baseline"; no approval gate yet
+```
+
+### Highest-priority technical concerns
+
+1. **Derived-field recomputation (M2 blocker).** The semantics are decided (D1:
+   continuous top-level airfoil parameters authoritative; `designation` and
+   `stations` derived), but the mutation/recomputation path is not implemented.
+   A parameter change must recompute all dependents, or validation will
+   reject/contradict.
+2. **NACA discretization — resolved.** Use generalized NACA 4-digit math with
+   continuous camber/position/thickness; the designation is a derived label.
+3. **No objective.** Geometry-only can validate but not rank aerodynamic
+   performance. M2 uses valid/invalid only (D2); do not disguise a proxy as
+   performance.
+4. **Determinism scope.** The geometry hash is config + generator version only
+   (not BRep, not FreeCAD version). Same-input reproducibility is proven;
+   cross-version reproducibility is not. M2 must define the hash scope and
+   record tool versions.
+5. **Pitch/airflow convention — decided.** Pitch is measured from the rotor
+   plane (0° tangential, 90° axial); airflow is assumed +Z until M4 validates it.
+6. **No structural/manufacturing validation.** 0.66 mm tip sections are not
+   proven printable/strong; keep them labeled unvalidated. Review at M7.
+7. **Artifact/versioning policy — resolved.** Exports and archived runs are
+   ignored; experiment records are tracked; logical commits, no push.
+
+### Architecture decision records (ADRs)
+
+Decided 2026-12-12 (recorded in `tasks/PROJECT_PLAN.md` §4):
+
+- Authoritative config fields: continuous top-level airfoil parameters;
+  designation and stations derived (D1).
+- NACA parameterization: generalized NACA 4-digit math with continuous
+  camber/position/thickness (D1).
+- Units and sign conventions: mm/degrees; rotor axis +Z; pitch from rotor plane;
+  airflow +Z until validated (D3).
+- Artifact retention and git policy: exports/archives ignored; experiment
+  records tracked; logical commits, no push (D6).
+
+Still to write with M2/M3/M4 specs:
+
+- Evaluator interface contract (inputs, outputs, provenance, replaceability).
+- Determinism definition (what is hashed; which tool versions are pinned).
+- Acoustic evaluation scope and method (conditional M4A).
+
+---
+
+## 9. Recommended next steps (priority order)
+
+### Step 0 — Close M1 cleanly ✅ complete (2026-12-12)
+
+- Regenerated B0 with `--force`; previous run archived, not deleted.
+- Full FreeCAD suite: 75/75 passed.
+- Fixed the README/spec FreeCAD invocation.
+- Added `.gitignore`; exports/archives ignored, experiment record tracked.
+- Updated M1 spec, plan, and todo with honest status and measured values.
+- Committed in `61e1df4`, `0cfb04e`, `cb3b237`, `e691d00`.
+
+### Step 1 — DEFINE M2 before code (`/spec` → `spec-driven-development`)
+
+First, human review/approval of `tasks/PROJECT_PLAN.md`. Then write
+`spec/SPEC-fan-autoresearch-M2.md` covering:
+
+- machine-readable design space (7 params + bounds + fixed params);
+- authoritative-vs-derived field rules and config mutation;
+- experiment store schema + lineage + resume semantics;
+- OFAT strategy and experiment budget (10–20);
+- evaluator boundary (replaceable; returns validity + provenance);
+- explicit decision rule for **geometry-only** (valid/failed; no performance ranking);
+- determinism and idempotency requirements;
+- boundaries (no LLM, CFD, acoustics, dashboard).
+
+### Step 2 — PLAN (`/plan` → `planning-and-task-breakdown`)
+
+Decompose M2 into small, verifiable slices with acceptance criteria.
+
+### Step 3 — BUILD in thin slices (`/build` → `incremental-implementation` + `test-driven-development`)
+
+Suggested slice order:
+
+1. design-space model + config mutation with dependent recomputation (+ tests);
+2. experiment store/query/resume (+ tests);
+3. campaign runner + OFAT strategy + evaluator adapter;
+4. a 10–20 experiment geometry-only campaign that preserves failures and emits a report.
+
+### Step 4 — VERIFY / REVIEW
+
+- `/test` → `debugging-and-error-recovery`; `/review` →
+  `code-review-and-quality`, `code-simplification`.
+- Use `doubt-driven-development` for high-stakes geometry/evaluator decisions.
+- Use `source-driven-development` to ground FreeCAD / XFOIL / OpenFOAM API choices
+  in official docs.
+
+> SHIP is not yet relevant (local research tool). Use
+> `git-workflow-and-versioning` + `documentation-and-adrs` to keep history clean.
+
+---
+
+## 10. Decisions (status after the 2026-12-12 planning pass)
+
+Resolved:
+
+1. **Design-space semantics.** Continuous top-level airfoil parameters are
+   authoritative; `designation` and `stations` are derived (D1).
+2. **M2 decision rule.** Valid/invalid only; no geometric proxy (D2).
+3. **Pitch/airflow convention.** Pitch from the rotor plane; airflow +Z until
+   M4 validates it (D3, assumption).
+4. **M1 close-out.** Authorized and complete (D4).
+5. **FreeCAD invocation.** `PYTHONPATH=<env>/lib <env>/bin/python`; `freecadcmd`
+   is the generator fallback (D5).
+6. **Git policy.** Exports/archives ignored; experiment records tracked; logical
+   commits, no push (D6).
+
+Still requiring human input:
+
+7. **Acoustic evaluation placement.** Conditional M4A before M5, or explicit
+   deferral (D11). See `tasks/PROJECT_PLAN.md` §5 and §10.
+8. **M2 budget/store.** OFAT budget and file-based store format; recommendations
+   are in `tasks/PROJECT_PLAN.md` §10.
+9. **Aero/CFD environments and validation references.** XFOIL/OpenFOAM install
+   routes, M3 operating conditions, and M4 reference data (D12–D14).
+10. **Agent/campaign/manufacturing policies.** M5 provider/cost, M6 core-hour
+    budget and stopping rules, M7 manufacturing assumptions (D15–D17).
+
+The full register is in `tasks/PROJECT_PLAN.md` §4.
+
+---
+
+## 11. Hard boundaries for every session
+
+- **Always:** validate JSON before geometry; preserve failures; write artifacts
+  atomically; run tests after each slice; report actual FreeCAD status.
+- **Ask first:** install/upgrade anything; add notebook dependencies; commit or
+  push; overwrite a non-empty export directory; change baseline parameters.
+- **Never:** edit the notebook; delete README sections; fabricate results;
+  claim optimization/acoustic performance; use the classifier to score geometry;
+  promote invalid geometry; collapse milestones.
+
+---
+
+## 12. Fresh-session verification protocol
+
+Run these **before** planning or coding. Expect the state described above; if it
+differs, update this file.
+
+```bash
+# 1. Git state
+git status --short
+git log --oneline -3
+
+# 2. Pure tests (no FreeCAD; 13 expected skips)
+PYTHONPATH=. python3 -m unittest discover -s fan_autoresearch/tests -p 'test_*.py'
+
+# 3. Pure dry run (no FreeCAD)
+python3 fan_autoresearch/scripts/generate_baseline.py --dry-run
+
+# 4. Environment report (needs the FreeCAD lib on PYTHONPATH)
+PYTHONPATH=/home/omer/miniconda3/envs/fan-cad/lib \
+  /home/omer/miniconda3/envs/fan-cad/bin/python \
+  fan_autoresearch/scripts/check_environment.py
+
+# 5. Full FreeCAD suite (75 expected passes, ~2.5 min)
+PYTHONPATH=/home/omer/miniconda3/envs/fan-cad/lib \
+  /home/omer/miniconda3/envs/fan-cad/bin/python -m pytest fan_autoresearch/tests -v
+```
+
+### Regenerate B0 safely (already done at close-out; future runs still need approval)
+
+```bash
+PYTHONPATH=/home/omer/miniconda3/envs/fan-cad/lib \
+  /home/omer/miniconda3/envs/fan-cad/bin/python \
+  fan_autoresearch/scripts/generate_baseline.py --force
+```
+
+`--force` archives the existing export **and** experiment directories under a
+UTC timestamp; nothing is deleted.
+
+### Verify freshness of artifacts
+
+```bash
+# Close-out regenerated the artifacts; expect the current key to be present.
+grep -R "min_measured_section_thickness_mm" fan_autoresearch/exports/B0/validation.json
+# If absent → artifacts are stale → regenerate only with approval.
+```
+
+### Environment bootstrap (already done; for reference)
+
+```bash
+conda create -y -n fan-cad --override-channels -c conda-forge \
+  "freecad=1.1.3" "python=3.11" pytest numpy matplotlib
+```
+
+---
+
+## 13. One-paragraph handoff
+
+Milestone 1 — a deterministic parametric fan CAD foundation — is **complete and
+cleanly closed**: B0 generates, validates (45/45), exports FCStd/STEP/STL/JSON/PNG,
+reproduces the same geometry hash (`sha256:4b784399…`), and the full FreeCAD
+suite passes 75/75. Stale artifacts were regenerated, docs now use the verified
+FreeCAD invocation, `.gitignore` protects history, and the M1 work is committed.
+Milestone 2 — the deterministic experiment engine — is **not started**; the
+`experiment.json` schema is the only foundation. The 2026-12-12 planning pass
+resolved the key semantic decisions (continuous airfoil parameters with derived
+labels; valid/invalid-only M2 rule; rotor-plane pitch with a +Z airflow
+assumption) and produced `tasks/PROJECT_PLAN.md` covering M1–M7, gates, risks,
+and the remaining open decisions. The correct next move is **human review of the
+project plan, then write the M2 spec** (design space, config mutation, experiment
+store, evaluator contract, geometry-only decision rule) using
+DEFINE→PLAN→BUILD — **not** to jump straight into code.
