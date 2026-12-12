@@ -46,10 +46,10 @@ Status: ready for human review. Source: `tasks/plan.md`,
 
 ## Phase 5 — Verify and gate
 
-- [ ] Task 12: Full verification and gate evidence (docs + report)
+- [x] Task 12: Full verification and gate evidence (docs + report)
 
 ### Gate G2
-- [ ] Full FreeCAD suite passes; pure suite skips honestly
-- [ ] Campaign report complete; determinism verified
-- [ ] No LLM/CFD/acoustics/database/production-dashboard code
+- [x] Full FreeCAD suite passes; pure suite skips honestly
+- [x] Campaign report complete; determinism verified
+- [x] No LLM/CFD/acoustics/database/production-dashboard code
 - [ ] Human review before M3

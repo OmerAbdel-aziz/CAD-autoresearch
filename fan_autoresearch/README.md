@@ -23,6 +23,46 @@ baseline_b0.json
 The classifier is **not** an aerodynamic evaluator. Nothing in this module
 claims that B0 is quiet, efficient, optimized, or manufacturable.
 
+## Milestone 2 status
+
+M2 adds the deterministic geometry-only experiment engine:
+
+- machine-readable design space (`configs/design_space_b0.json`);
+- authoritative config mutation with derived designation and stations;
+- file-based experiment store with lineage, query, resume, and archives;
+- replaceable evaluator protocol with a geometry adapter;
+- OFAT campaign runner (B0 + 7 parameters × low/high = 15 points);
+- local FastAPI dashboard prototype.
+
+The full campaign produced 11 valid, 3 config-invalid, and 0 CAD failures.
+All results are geometry-only: **no aerodynamic or acoustic ranking** was made.
+
+```bash
+FAN_CAD_ENV=/home/omer/miniconda3/envs/fan-cad
+export PYTHONPATH="$FAN_CAD_ENV/lib"
+
+# Preview the 15 planned points without FreeCAD:
+python3 fan_autoresearch/scripts/run_campaign.py --dry-run
+
+# Run a campaign:
+"$FAN_CAD_ENV/bin/python" fan_autoresearch/scripts/run_campaign.py --campaign C1
+
+# Resume an interrupted campaign (completed/failed records are skipped):
+"$FAN_CAD_ENV/bin/python" fan_autoresearch/scripts/run_campaign.py --campaign C1 --resume
+
+# Archive and rerun:
+"$FAN_CAD_ENV/bin/python" fan_autoresearch/scripts/run_campaign.py --campaign C1 --force
+
+# Local dashboard prototype:
+"$FAN_CAD_ENV/bin/python" fan_autoresearch/scripts/serve_dashboard.py --port 8765
+```
+
+Records live under `experiments/<campaign>/`, CAD artifacts under
+`exports/<experiment-id>/`, and the campaign summary at
+`experiments/<campaign>/report.json`. The dashboard calls the same runner/store
+API that the CLI uses. FastAPI, uvicorn, and httpx are installed only in the
+isolated CAD environment.
+
 ## Earlier standalone component (preserved)
 
 - `airfoil_classification.ipynb` is untouched.

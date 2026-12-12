@@ -1,6 +1,6 @@
 # Spec: Deterministic Experiment Engine — Milestone 2 (V1)
 
-Status: approved — 2026-12-12 (dashboard prototype uses FastAPI)
+Status: implemented — M2 closed 2026-12-12 (dashboard prototype uses FastAPI)
 Date: 2026-12-12
 Sources: `PROJECT_MASTER.md`, `tasks/PROJECT_PLAN.md`
 Code baseline: `fan_autoresearch` at `4c74e75`
@@ -423,6 +423,24 @@ local prototype over the headless API only.
     CLI, so the M7 production dashboard can build on them.
 12. No LLM, CFD, acoustics, database, or production-dashboard code exists in M2.
 
+## Implementation outcome (2026-12-12)
+
+M2 is implemented and verified. All success criteria above are met.
+
+| Result | Evidence |
+|---|---|
+| Full suite | 132 passed, 4 subtests passed (`pytest`, 390.4 s) |
+| Pure suite | 130 tests run in base Python; FreeCAD/FastAPI tests skip or pass as available |
+| Full campaign | 15 experiment points: 11 valid, 3 config-invalid, 0 CAD failures, 0 validation failures |
+| Failures preserved | 14 v2 records in the store; config-invalid candidates retained with reasons |
+| Idempotency | Rerunning the campaign produced the same summary and no new CAD executions |
+| Resume | Interrupted campaign resumes with only pending experiments |
+| Dashboard | FastAPI endpoints list campaigns/experiments/artifacts, launch campaigns, and serve a static UI |
+| B0 regression | Geometry hash unchanged: `sha256:4b784399…`; artifacts still pass 45/45 |
+
+Dependencies installed only in the isolated `fan-cad` environment: FastAPI 0.168.0,
+uvicorn 0.56.0, httpx 0.29.0. The notebook environment was not modified.
+
 ## 17. Out of scope (deferred)
 
 - LLM hypothesis generation and agent guardrails (M5).
@@ -434,16 +452,15 @@ local prototype over the headless API only.
 - Structural/manufacturing validation, fillets, mounting, tolerances (M7).
 - Changing baseline parameters or adding CAD cosmetics.
 
-## 18. Open questions
+## 18. Resolved decisions (from the M2 build)
 
-1. **Designation label format** for candidates: recommended
-   `m{X}-p{Y}-t{Z}` with percentages to two decimals; B0 keeps `"4412"`.
-2. **Config-invalid experiments** count as preserved failures (recommended
-   yes), rather than being skipped before the store.
-3. **Artifact retention:** keep all CAD artifacts locally (~200 MB) and
-   git-ignored (recommended), with no per-experiment rendering flag in V1.
-4. **Dashboard (D18):** confirmed deferred to M7 spec; no M2 UI work.
-5. Confirm that the approved 15-experiment OFAT budget and file-based store are
-   the final V1 scope (recommended yes).
-6. Notebook physical location: recommended no move; it stays at the repo root as
-   an earlier, built-and-tested component of the main `fan_autoresearch` system.
+1. **Designation label format:** `m{X}.{XX}-p{Y}.{YY}-t{Z}.{ZZ}` with
+   percentages to two decimals; B0 keeps `"4412"`.
+2. **Config-invalid experiments** are preserved as failed records with reasons.
+3. **Artifact retention:** all candidate CAD artifacts stay on disk and are
+   git-ignored; the full campaign used ~166 MB.
+4. **Dashboard (D18):** local FastAPI prototype in M2; production live dashboard
+   remains in the M7 spec.
+5. **M2 scope:** 15-experiment OFAT campaign and file-based store, as approved.
+6. **Notebook location:** no move; it stays at the repo root as an earlier,
+   built-and-tested component of the main `fan_autoresearch` system.

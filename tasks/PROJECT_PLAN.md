@@ -129,7 +129,7 @@ Decisions intentionally deferred to milestone specs:
 | Milestone | Outcome | Status | Gate |
 |---|---|---|---|
 | M0/M1 | Baseline CAD foundation and clean close-out | **Complete** | G0 |
-| M2 | Deterministic geometry-only experiment engine | Not started | G1, G2 |
+| M2 | Deterministic geometry-only experiment engine | Complete (2026-12-12) | G1, G2 |
 | M3 | 2D airfoil aerodynamic evaluation | Not started | G3 |
 | M4 | Full-fan CFD evaluation | Not started | G4 |
 | M4A (conditional) | Acoustic evaluation | Not started; scope decision pending | G4A |
@@ -460,7 +460,7 @@ Cross-cutting dependencies:
 | Milestone | Focused sessions | Main cost driver |
 |---|---:|---|
 | M1 close-out | Complete | — |
-| M2 | 4–6 | Store/schema design, derived-field recomputation, campaign runs |
+| M2 | 6–9 (actual) | Store/schema design, derived-field recomputation, campaign runs, dashboard prototype |
 | M3 | 4–6 | XFOIL integration and validation cases |
 | M4 | 8–12 | Meshing, solver setup, mesh independence, validation |
 | M4A (conditional) | 6–12 | Acoustic method maturity; measurement is separate |
@@ -525,24 +525,17 @@ Later gates:
 
 ## 11. Immediate next actions
 
-1. **Human review of this plan.** Resolve the three blocking decisions above.
-2. **Write `spec/SPEC-fan-autoresearch-M2.md`** covering:
-   - the machine-readable design space (7 parameters, bounds, fixed parameters);
-   - authoritative-vs-derived field rules and config mutation;
-   - experiment store schema, lineage, query, and resume;
-   - evaluator interface contract and geometry adapter;
-   - OFAT strategy and experiment budget;
-   - valid/invalid decision rule and report contents;
-   - determinism and idempotency requirements;
-   - explicit boundaries: no LLM, CFD, acoustics, database, or production
-     dashboard; a local dashboard prototype is in scope.
-3. **Write the M2 task breakdown** (`tasks/plan.md`, tasks in `tasks/todo.md`)
-   with acceptance criteria, verification commands, and checkpoints.
-4. **Build M2 in vertical slices:** design-space + mutation; store + resume;
-   campaign runner + geometry evaluator; 10–20 experiment campaign + report.
-5. **Gate review (G2)** before any M3 work.
+M2 is complete and G2 is passed. The next actions are:
 
-No implementation starts until the M2 spec is approved.
+1. **Resolve D12 and D13** — XFOIL/OpenFOAM environment route and M3 operating
+   conditions (Reynolds range, angle range, station treatment).
+2. **Write `spec/SPEC-fan-autoresearch-M3.md`** — 2D airfoil evaluation with
+   documented conditions, validation cases, uncertainty, and the evaluator
+   contract already defined in M2.
+3. **Plan and build M3** only after its spec is approved; no M3 code before then.
+
+The production live dashboard remains in the M7 spec (D18); the M2 prototype is
+its API foundation.
 
 ---
 

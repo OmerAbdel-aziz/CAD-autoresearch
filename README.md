@@ -167,3 +167,7 @@ classifier was a standalone, built-and-tested component and a step toward this
 full system; it stays preserved. The experiment loop does **not** use the noise
 model to evaluate new fan geometry. The existing notebook, data flow, and
 classification workflow are unchanged.
+
+Milestone 2 adds a deterministic geometry-only experiment engine, a preserved
+campaign log, and a local dashboard prototype for running experiments and
+viewing CAD artifacts and process state.

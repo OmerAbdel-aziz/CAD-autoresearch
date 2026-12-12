@@ -76,7 +76,7 @@ Central principles:
 
 | Role | Path | Status | Meaning |
 |---|---|---|---|
-| **Main system** | `fan_autoresearch/` | **Milestone 1 complete and cleanly closed (2026-12-12)** | The autonomous fan research system being built here. |
+| **Main system** | `fan_autoresearch/` | **M1 and M2 complete and cleanly closed (2026-12-12)** | The autonomous fan research system being built here. |
 | **Earlier standalone component** | `airfoil_classification.ipynb`, `README.md` | **Preserved, untouched** | A built-and-tested self-noise classifier that was a step toward the main system; not a geometry evaluator. |
 
 `fan_autoresearch` is the root project. The classifier is an earlier component
@@ -166,7 +166,7 @@ D1 (2026-12-12): top-level airfoil parameters are authoritative and continuous;
 | # | Milestone | Outcome | Status |
 |---|---|---|---|
 | **M1** | Baseline CAD generation | B0 geometry + validation + exports + conventions | **Complete and cleanly closed (2026-12-12)** |
-| **M2** | Deterministic experiment engine | Experiment records, design-space variation, geometry-only evaluation, keep/reject lifecycle, repeatable campaigns, **dashboard prototype** to run and view experiments. **No LLM.** | **Not started — spec on hold for revision** |
+| **M2** | Deterministic experiment engine | Experiment records, design-space variation, geometry-only evaluation, keep/reject lifecycle, repeatable campaigns, **dashboard prototype** to run and view experiments. **No LLM.** | **Complete and closed (2026-12-12)** |
 | **M3** | Aerodynamic evaluation | Real 2D airfoil analysis (e.g. XFOIL), documented operating conditions, reliable metrics | Not started |
 | **M4** | Full fan CFD | Rotor simulation (e.g. OpenFOAM), fan-level performance, convergence/validation criteria | Not started |
 | **M4A** (conditional) | Acoustic evaluation | Aeroacoustic simulation or physical measurement — **never the classifier**; scope decision pending | Not started |
@@ -245,9 +245,22 @@ Both are reported; B0 is **not** silently altered.
   archived run), caches, and notebook runtime output; the experiment record is
   tracked.
 
+### Milestone 2 (verified 2026-12-12)
+
+| Piece | Status | Evidence |
+|---|---|---|
+| Design space + mutation | ✅ | 7 bounded parameters; baseline read from B0; derived label/stations recomputed |
+| Experiment store | ✅ | v2 records, index, atomic writes, query, resume, UTC archives |
+| Evaluator contract | ✅ | Protocol + geometry adapter + fake evaluator tests |
+| OFAT campaign | ✅ | 15 points: 11 valid, 3 config-invalid, 0 CAD failures; failures preserved |
+| Idempotency / resume | ✅ | Rerun produced identical summary with no new CAD work; resume runs only pending |
+| Dashboard prototype | ✅ | FastAPI endpoints + static UI; run/artifacts/process views |
+| Full suite | ✅ | 132 passed, 4 subtests passed (390.4 s) |
+| B0 regression | ✅ | Geometry hash unchanged; 45/45 checks |
+
 ---
 
-## 6. Known defects / debt (state after M1 close-out)
+## 6. Known defects / debt (state after M2 close-out)
 
 Resolved at close-out (2026-12-12):
 
@@ -263,15 +276,17 @@ Resolved at close-out (2026-12-12):
 4. **Docs lag reality** — M1 spec, plan, and todo now reflect verified status and
    measured values.
 
-Still open for M2:
+Resolved with M2:
 
-5. **Derived-field recomputation** — the semantics are decided (D1: continuous
-   top-level params authoritative; designation and stations derived), but the
-   mutation/recomputation path is not implemented. This remains the first M2
-   build slice.
-6. **No objective function** — geometry-only can gate validity, not rank
-   performance. M2 uses a valid/invalid rule only (D2); performance ranking
-   waits for M3.
+5. **Derived-field recomputation** — implemented in `engine/design_space.py`;
+   designation and stations are recomputed from authoritative parameters and
+   validated before CAD.
+6. **No objective function** — M2 deliberately uses valid/invalid only (D2);
+   performance ranking remains deferred to M3 and is explicitly denied in the
+   campaign report.
+
+Still open for the project:
+
 7. **No acoustic milestone** — the evaluation ladder lists acoustics but the
    original roadmap did not assign it. See the M4A proposal in §4 and
    `tasks/PROJECT_PLAN.md`.
@@ -304,10 +319,19 @@ fan_autoresearch/
   evaluation/clearance_validator.py   ← nominal + envelope + axial clearance
   evaluation/report.py                ← report schema, geometry hash, experiment record
   evaluation/preview.py               ← matplotlib render of tessellation (Agg)
+  engine/design_space.py              ← bounds, mutation, derived-field recomputation
+  engine/evaluator.py                 ← evaluator protocol + geometry adapter
+  engine/store.py                     ← v2 records, index, query, resume, archives
+  engine/campaign.py                  ← OFAT enumeration, runner, campaign report
+  dashboard/server.py                 ← FastAPI prototype API
+  dashboard/static/                   ← minimal UI (HTML/JS)
+  configs/design_space_b0.json        ← machine-readable M2 design space
   scripts/check_environment.py
   scripts/generate_baseline.py        ← --dry-run / --force / --output / --experiments
   scripts/validate_baseline.py
-  tests/                              ← 4 test modules (pure + FreeCAD integration)
+  scripts/run_campaign.py             ← --dry-run / --campaign / --resume / --force
+  scripts/serve_dashboard.py          ← local dashboard prototype server
+  tests/                              ← pure + FreeCAD + FastAPI test modules
   exports/B0/                         ← generated artifacts (fresh; git-ignored)
   experiments/B0/experiment.json      ← fresh B0 record (tracked)
   README.md                           ← module docs (commands and values verified)
@@ -399,42 +423,35 @@ Still to write with M2/M3/M4 specs:
 - Updated M1 spec, plan, and todo with honest status and measured values.
 - Committed in `61e1df4`, `0cfb04e`, `cb3b237`, `e691d00`.
 
-### Step 1 — DEFINE M2 before code (`/spec` → `spec-driven-development`)
+### Step 1 — DEFINE M2 ✅ complete (2026-12-12)
 
-The project plan is approved. The M2 spec is **on hold** pending the dashboard
-prototype and project-identity revisions (2026-12-12). Resolve and approve it
-before any M2 planning or code:
+- M2 spec approved at `spec/SPEC-fan-autoresearch-M2.md`.
+- Design space, mutation, store, evaluator contract, OFAT rule, dashboard
+  prototype, and boundaries are specified.
 
-- machine-readable design space (7 params + bounds + fixed params);
-- authoritative-vs-derived field rules and config mutation;
-- experiment store schema + lineage + resume semantics;
-- OFAT strategy and experiment budget (10–20);
-- evaluator boundary (replaceable; returns validity + provenance);
-- explicit decision rule for **geometry-only** (valid/failed; no performance ranking);
-- determinism and idempotency requirements;
-- boundaries (no LLM, CFD, acoustics, production dashboard; a local dashboard
-  prototype is in M2).
+### Step 2 — PLAN ✅ complete (2026-12-12)
 
-### Step 2 — PLAN (`/plan` → `planning-and-task-breakdown`)
+- 12 tasks, five slices, checkpoints A/B/D/E, and gate G2 in `tasks/plan.md`.
+- M1 checklists archived as `tasks/plan-M1.md` / `tasks/todo-M1.md`.
 
-Decompose M2 into small, verifiable slices with acceptance criteria.
+### Step 3 — BUILD ✅ complete (2026-12-12)
 
-### Step 3 — BUILD in thin slices (`/build` → `incremental-implementation` + `test-driven-development`)
+- Nine feature commits from `5382182` through `e037622`.
+- Full 15-point campaign: 11 valid, 3 config-invalid, 0 CAD failures.
+- FastAPI dashboard prototype with static UI.
 
-Suggested slice order:
+### Step 4 — VERIFY / REVIEW ✅ complete (2026-12-12)
 
-1. design-space model + config mutation with dependent recomputation (+ tests);
-2. experiment store/query/resume (+ tests);
-3. campaign runner + OFAT strategy + evaluator adapter;
-4. a 10–20 experiment geometry-only campaign that preserves failures and emits a report.
+- 132 tests passed with FreeCAD + FastAPI (390.4 s); 4 subtests passed.
+- B0 regression 45/45 and geometry hash unchanged.
+- Rerun idempotency and resume verified.
 
-### Step 4 — VERIFY / REVIEW
+### Next — M3 specification
 
-- `/test` → `debugging-and-error-recovery`; `/review` →
-  `code-review-and-quality`, `code-simplification`.
-- Use `doubt-driven-development` for high-stakes geometry/evaluator decisions.
-- Use `source-driven-development` to ground FreeCAD / XFOIL / OpenFOAM API choices
-  in official docs.
+- Write `spec/SPEC-fan-autoresearch-M3.md`: XFOIL-class 2D airfoil evaluation,
+  documented Re/angle conditions, validation cases, uncertainty, and the same
+  evaluator contract. Do not start M3 code before the spec is approved.
+- Resolve D12 (aero environment route) and D13 (operating conditions) first.
 
 > SHIP is not yet relevant (local research tool). Use
 > `git-workflow-and-versioning` + `documentation-and-adrs` to keep history clean.
@@ -460,8 +477,8 @@ Still requiring human input:
 
 7. **Acoustic evaluation placement.** Conditional M4A before M5, or explicit
    deferral (D11). See `tasks/PROJECT_PLAN.md` §5 and §10.
-8. **M2 budget/store.** OFAT budget and file-based store format; recommendations
-   are in `tasks/PROJECT_PLAN.md` §10.
+8. **M2 budget/store — resolved.** 15-point OFAT campaign and file-based JSON
+   store were implemented and verified (D9/D10).
 9. **Aero/CFD environments and validation references.** XFOIL/OpenFOAM install
    routes, M3 operating conditions, and M4 reference data (D12–D14).
 10. **Agent/campaign/manufacturing policies.** M5 provider/cost, M6 core-hour
@@ -511,9 +528,22 @@ PYTHONPATH=/home/omer/miniconda3/envs/fan-cad/lib \
   /home/omer/miniconda3/envs/fan-cad/bin/python \
   fan_autoresearch/scripts/check_environment.py
 
-# 5. Full FreeCAD suite (75 expected passes, ~2.5 min)
+# 5. Full suite with FreeCAD + FastAPI (132 expected passes, ~6.5 min)
 PYTHONPATH=/home/omer/miniconda3/envs/fan-cad/lib \
   /home/omer/miniconda3/envs/fan-cad/bin/python -m pytest fan_autoresearch/tests -v
+
+# 6. Campaign dry run (pure, no FreeCAD):
+python3 fan_autoresearch/scripts/run_campaign.py --dry-run
+
+# 7. Full geometry-only campaign (writes to explicit dirs):
+PYTHONPATH=/home/omer/miniconda3/envs/fan-cad/lib \
+  /home/omer/miniconda3/envs/fan-cad/bin/python \
+  fan_autoresearch/scripts/run_campaign.py --campaign C1
+
+# 8. Local dashboard prototype:
+PYTHONPATH=/home/omer/miniconda3/envs/fan-cad/lib \
+  /home/omer/miniconda3/envs/fan-cad/bin/python \
+  fan_autoresearch/scripts/serve_dashboard.py --port 8765
 ```
 
 ### Regenerate B0 safely (already done at close-out; future runs still need approval)
@@ -546,17 +576,16 @@ conda create -y -n fan-cad --override-channels -c conda-forge \
 
 ## 13. One-paragraph handoff
 
-Milestone 1 — a deterministic parametric fan CAD foundation — is **complete and
-cleanly closed**: B0 generates, validates (45/45), exports FCStd/STEP/STL/JSON/PNG,
-reproduces the same geometry hash (`sha256:4b784399…`), and the full FreeCAD
-suite passes 75/75. Stale artifacts were regenerated, docs now use the verified
-FreeCAD invocation, `.gitignore` protects history, and the M1 work is committed.
-Milestone 2 — the deterministic experiment engine — is **not started**; the
-`experiment.json` schema is the only foundation. The 2026-12-12 planning pass
-resolved the key semantic decisions (continuous airfoil parameters with derived
-labels; valid/invalid-only M2 rule; rotor-plane pitch with a +Z airflow
-assumption) and produced `tasks/PROJECT_PLAN.md` covering M1–M7, gates, risks,
-and the remaining open decisions. The correct next move is **human review of the
-project plan, then write the M2 spec** (design space, config mutation, experiment
-store, evaluator contract, geometry-only decision rule) using
-DEFINE→PLAN→BUILD — **not** to jump straight into code.
+Milestones 1 and 2 are **complete and cleanly closed**. M1 delivers deterministic
+B0 CAD (45/45 checks, FCStd/STEP/STL/JSON/PNG, reproducible hash
+`sha256:4b784399…`). M2 adds the deterministic geometry-only experiment engine:
+machine-readable design space, config mutation, file-based experiment store with
+resume, replaceable evaluator protocol, OFAT campaign runner with preserved
+failures, and a local FastAPI dashboard prototype. The full campaign produced
+11 valid and 3 config-invalid points with no CAD failures; rerun was idempotent;
+the full suite passes 132 tests. `fan_autoresearch` is the main/root project,
+with the earlier classifier preserved as an earlier standalone component and
+never used as a geometry evaluator. The correct next move is to **write the M3
+spec** (XFOIL-class 2D evaluation, operating conditions, validation cases,
+uncertainty) after resolving the aero environment and operating-condition
+decisions — using DEFINE→PLAN→BUILD, **not** jumping into code.
