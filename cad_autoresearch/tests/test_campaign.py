@@ -231,6 +231,18 @@ class TestCampaignRunner(unittest.TestCase):
         index = load_index(self.experiments)
         self.assertEqual(index["campaigns"]["C1"]["evaluator"], "xfoil-2d")
 
+    def test_runner_selects_openfoam_evaluator_by_name(self):
+        with patch(
+            "cad_autoresearch.engine.campaign.generate_design", side_effect=fake_generate
+        ), patch("cad_autoresearch.engine.campaign.OpenFoamEvaluator") as foam:
+            foam.return_value.protocol_version = "evaluator-v1"
+            foam.return_value.name = "openfoam-cfd"
+            foam.return_value.version = "0.1.0"
+            report = self.run_campaign(evaluator_name="openfoam-cfd", max_experiments=1)
+
+        foam.assert_called_once_with()
+        self.assertEqual(report["evaluator"], "openfoam-cfd")
+
     def test_unknown_evaluator_name_is_rejected(self):
         with self.assertRaises(ValueError):
             self.run_campaign(evaluator_name="does-not-exist", max_experiments=1)

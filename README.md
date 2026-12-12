@@ -185,9 +185,12 @@ The upgrade path, milestone by milestone:
 - **M3 — 2D aerodynamics:** XFOIL-backed section evaluation in an isolated
   environment, per-station Reynolds numbers, angle-of-attack sweeps, validation
   cases, and explicit 2D-only limitations.
-- **M4–M7 (planned):** full-fan CFD, an intelligent research agent, autonomous
-  campaigns, and a final engineering review with human approval and a production
-  live dashboard.
+- **M4 — Full-fan CFD:** OpenFOAM 2412 in an isolated environment, steady MRF
+  case generation, fan-curve metrics, convergence and mesh checks, and honest
+  internal validation with no external fan curve claimed.
+- **M5–M7 (planned):** an intelligent research agent, autonomous campaigns, and
+  a final engineering review with human approval and a production live
+  dashboard.
 
 The classifier was a standalone component built and tested on its own before
 the full system; it is not an evaluator of new geometry. The notebook, its data

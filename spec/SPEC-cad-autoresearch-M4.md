@@ -1,6 +1,6 @@
 # Spec: Full-Fan CFD Evaluation — Milestone 4 (V1)
 
-Status: proposed — awaiting human approval
+Status: implemented — M4 closed 2026-12-12
 Date: 2026-12-12
 Sources: `PROJECT_MASTER.md`, `tasks/PROJECT_PLAN.md`, M2/M3 specs
 Code baseline: `cad_autoresearch` at `716fc8e`
@@ -195,6 +195,24 @@ promote a candidate without an evaluator verdict; collapse M4 into M5.
 9. Pure tests pass without OpenFOAM; integration tests pass or skip honestly.
 10. No acoustics, LLM, database, production dashboard, ranking, or classifier
     evaluation was added.
+
+## Implementation outcome (2026-12-12)
+
+M4 is implemented and verified.
+
+| Result | Evidence |
+|---|---|
+| Full suite | 173 passed, 1 skipped, 8 subtests (421.7 s) |
+| `fan-cfd` env | Python 3.11.18 + conda-forge OpenFOAM 2412 |
+| Real case | `blockMesh` → `snappyHexMesh` → `simpleFoam` runs on a tiny case |
+| Evaluator | `OpenFoamEvaluator` satisfies M2 protocol; `--evaluator openfoam-cfd` works |
+| Validation | convergence/mesh/fan-law/reference checks; missing data recorded as skipped |
+| Limitations | CFD-predicted only; no measurement, acoustics, or ranking |
+
+The early integration run exposed real OpenFOAM 2412 dictionary requirements
+(`addLayers`, `writeFlags`, `featureAngle`, `slipFeatureAngle`), all corrected in
+the case generator. Mesh-independence and off-design fan-law pairs are not run by
+default and are explicitly reported as skipped rather than invented.
 
 ## 10. Out of scope (deferred)
 

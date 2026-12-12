@@ -15,6 +15,7 @@ if str(REPO_ROOT) not in sys.path:
 from cad_autoresearch.cfd.case import build_case  # noqa: E402
 from cad_autoresearch.cfd.conditions import load_cfd_conditions  # noqa: E402
 from cad_autoresearch.cfd.openfoam_adapter import OpenFoamEvaluator  # noqa: E402
+from cad_autoresearch.cfd.validation import write_cfd_validation  # noqa: E402
 from cad_autoresearch.config import load_config  # noqa: E402
 from cad_autoresearch.evaluation.report import write_json_atomic  # noqa: E402
 
@@ -56,6 +57,7 @@ def main(argv: list[str] | None = None) -> int:
                 "provenance": result.provenance,
             },
         )
+        write_cfd_validation(config, conditions, result, output)
         summary["cfd_status"] = result.status
     write_json_atomic(output / "summary.json", summary)
     print(json.dumps(summary, indent=2, sort_keys=True))

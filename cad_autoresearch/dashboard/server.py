@@ -107,7 +107,7 @@ def create_app(
         payload: dict[str, Any] | None = Body(default=None),
     ) -> dict[str, str]:
         options = payload or {}
-        allowed = {"geometry-only", "xfoil-2d"}
+        allowed = {"geometry-only", "xfoil-2d", "openfoam-cfd"}
         evaluator_name = options.get("evaluator")
         if evaluator_name is None:
             evaluator_name = (

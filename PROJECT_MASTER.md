@@ -170,7 +170,7 @@ D1 (2026-12-12): top-level airfoil parameters are authoritative and continuous;
 | **M1** | Baseline CAD generation | B0 geometry + validation + exports + conventions | **Complete and cleanly closed (2026-12-12)** |
 | **M2** | Deterministic experiment engine | Experiment records, design-space variation, geometry-only evaluation, keep/reject lifecycle, repeatable campaigns, **dashboard prototype** to run and view experiments. **No LLM.** | **Complete and closed (2026-12-12)** |
 | **M3** | Aerodynamic evaluation | Real 2D airfoil analysis (e.g. XFOIL), documented operating conditions, reliable metrics | **Complete and closed (2026-12-12)** |
-| **M4** | Full fan CFD | Rotor simulation (e.g. OpenFOAM), fan-level performance, convergence/validation criteria | Not started |
+| **M4** | Full fan CFD | Rotor simulation (e.g. OpenFOAM), fan-level performance, convergence/validation criteria | **Complete and closed (2026-12-12)** |
 | **M4A** (conditional) | Acoustic evaluation | Aeroacoustic simulation or physical measurement — **never the classifier**; scope decision pending | Not started |
 | **M5** | Intelligent research agent | LLM hypotheses using history, trade-off reasoning, evidence-backed proposals | Not started |
 | **M6** | Autonomous optimization campaigns | Full loop, best-candidate maintenance, failure recovery, budgets/stopping rules | Not started |
@@ -271,9 +271,20 @@ Both are reported; B0 is **not** silently altered.
 | Validation | ✅ | geometry pass, symmetry pass (CL ≈ −1.2e−7), reference explicitly skipped |
 | Full suite | ✅ | 155 passed, 6 subtests passed (331.1 s) |
 
+### Milestone 4 (verified 2026-12-12)
+
+| Piece | Status | Evidence |
+|---|---|---|
+| `fan-cfd` env | ✅ | Python 3.11.18 + conda-forge OpenFOAM 2412 |
+| Case generator | ✅ | `blockMesh`/`snappyHexMesh`/`simpleFoam` dictionaries; deterministic hashes |
+| Real case | ✅ | Tiny case runs through all three solvers; logs preserved |
+| Evaluator | ✅ | `OpenFoamEvaluator` satisfies M2 protocol; `--evaluator openfoam-cfd` works |
+| Validation | ✅ | convergence/mesh/fan-law/reference checks; missing pairs explicitly skipped |
+| Full suite | ✅ | 173 passed, 1 skipped, 8 subtests (421.7 s) |
+
 ---
 
-## 6. Known defects / debt (state after M3 close-out)
+## 6. Known defects / debt (state after M4 close-out)
 
 Resolved at close-out (2026-12-12):
 
@@ -337,6 +348,10 @@ cad_autoresearch/
   aero/xfoil_lib.py                   ← ctypes bridge to libxfoil.so
   aero/xfoil_adapter.py               ← M2 Evaluator implementation
   aero/validation.py                  ← geometry/symmetry/convergence/reference checks
+  cfd/conditions.py                   ← air properties and operating points
+  cfd/case.py                         ← OpenFOAM blockMesh/snappyHexMesh/simpleFoam case writer
+  cfd/openfoam_adapter.py             ← M2 Evaluator implementation + solver bridge
+  cfd/validation.py                   ← mesh/fan-law/convergence/reference checks
   engine/design_space.py              ← bounds, mutation, derived-field recomputation
   engine/evaluator.py                 ← evaluator protocol + geometry adapter
   engine/store.py                     ← v2 records, index, query, resume, archives
@@ -464,12 +479,12 @@ Still to write with M2/M3/M4 specs:
 - B0 regression 45/45 and geometry hash unchanged.
 - Rerun idempotency and resume verified.
 
-### Next — M4 specification (written, awaiting approval)
+### Next — M5 specification
 
-- `spec/SPEC-cad-autoresearch-M4.md` is written with D14 resolved: isolated
-  `fan-cfd` conda env with OpenFOAM 2412, internal fan-law/mesh cross-check,
-  and steady MRF first.
-- Review and approve it before any M4 code.
+- Write `spec/SPEC-cad-autoresearch-M5.md`: LLM research agent that proposes
+  bounded parameter changes from experiment history, with evidence-backed
+  rationale, replay, and guardrails.
+- Resolve the model/provider and cost policy before M5 code.
 
 > SHIP is not yet relevant (local research tool). Use
 > `git-workflow-and-versioning` + `documentation-and-adrs` to keep history clean.
@@ -497,9 +512,8 @@ Still requiring human input:
    deferral (D11). See `tasks/PROJECT_PLAN.md` §5 and §10.
 8. **M2 budget/store — resolved.** 15-point OFAT campaign and file-based JSON
    store were implemented and verified (D9/D10).
-9. **Aero/CFD environments and validation references.** XFOIL route and M3
-   conditions resolved (D12/D13); OpenFOAM route and M4 reference data remain
-   open (D14).
+9. **Aero/CFD environments — resolved.** XFOIL (D12/D13) and OpenFOAM with
+   internal fan-law/mesh validation (D14) are implemented and verified.
 10. **Agent/campaign/manufacturing policies.** M5 provider/cost, M6 core-hour
     budget and stopping rules, M7 manufacturing assumptions (D15–D17).
 11. **Dashboard (D18).** A local prototype is built in M2; the production live
@@ -547,7 +561,7 @@ PYTHONPATH=/home/omer/miniconda3/envs/fan-cad/lib \
   /home/omer/miniconda3/envs/fan-cad/bin/python \
   cad_autoresearch/scripts/check_environment.py
 
-# 5. Full suite with FreeCAD + FastAPI + libxfoil (156 expected passes, ~6.5 min)
+# 5. Full suite with FreeCAD + FastAPI + libxfoil + OpenFOAM (173 expected passes, ~7 min)
 PYTHONPATH=/home/omer/miniconda3/envs/fan-cad/lib \
   /home/omer/miniconda3/envs/fan-cad/bin/python -m pytest cad_autoresearch/tests -v
 
@@ -569,6 +583,12 @@ python3 cad_autoresearch/scripts/run_aero.py --dry-run
 
 # 10. Real 2D evaluation (isolated fan-aero env):
 conda run -n fan-aero python cad_autoresearch/scripts/run_aero.py
+
+# 11. CFD dry run (pure, no solver):
+python3 cad_autoresearch/scripts/run_cfd.py --dry-run
+
+# 12. Real CFD case (isolated fan-cfd env):
+conda run -n fan-cfd python cad_autoresearch/scripts/run_cfd.py
 ```
 
 ### Regenerate B0 safely (already done at close-out; future runs still need approval)
@@ -601,16 +621,18 @@ conda create -y -n fan-cad --override-channels -c conda-forge \
 
 ## 13. One-paragraph handoff
 
-Milestones 1, 2 and 3 are **complete and cleanly closed**. M1 delivers
+Milestones 1 through 4 are **complete and cleanly closed**. M1 delivers
 deterministic B0 CAD (45/45 checks, FCStd/STEP/STL/JSON/PNG, reproducible hash
 `sha256:4b784399…`). M2 adds the deterministic geometry-only experiment engine:
 machine-readable design space, config mutation, file-based experiment store with
 resume, replaceable evaluator protocol, OFAT campaign runner with preserved
 failures, and a local FastAPI dashboard prototype. M3 adds a real XFOIL-backed
 2D evaluator in the isolated `fan-aero` env, per-station Reynolds numbers, an AoA
-sweep, validation cases, and honest low-Re failure preservation. The full suite
-passes 156 tests. `cad_autoresearch` is the main/root project, with the earlier
+sweep, validation cases, and honest low-Re failure preservation. M4 adds a
+full-fan OpenFOAM evaluator in the isolated `fan-cfd` env with steady MRF,
+mesh/convergence checks, and internal fan-law validation. The full suite passes
+173 tests. `cad_autoresearch` is the main/root project, with the earlier
 classifier preserved as a standalone component and never used as an evaluator.
-The correct next move is to **write the M4 spec** (full-fan CFD, mesh independence,
-convergence, validation reference) after resolving the CFD environment route —
-using DEFINE→PLAN→BUILD, **not** jumping into code.
+The correct next move is to **write the M5 spec** (LLM research agent with
+history-backed hypotheses, guardrails, and replay) after resolving the model
+and cost policy — using DEFINE→PLAN→BUILD, **not** jumping into code.

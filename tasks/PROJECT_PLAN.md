@@ -131,7 +131,7 @@ Decisions intentionally deferred to milestone specs:
 | M0/M1 | Baseline CAD foundation and clean close-out | **Complete** | G0 |
 | M2 | Deterministic geometry-only experiment engine | Complete (2026-12-12) | G1, G2 |
 | M3 | 2D airfoil aerodynamic evaluation | Complete (2026-12-12) | G3 |
-| M4 | Full-fan CFD evaluation | Not started | G4 |
+| M4 | Full-fan CFD evaluation | Complete (2026-12-12) | G4 |
 | M4A (conditional) | Acoustic evaluation | Not started; scope decision pending | G4A |
 | M5 | Intelligent research agent | Not started | G5 |
 | M6 | Autonomous optimization campaigns | Not started | G6 |
@@ -462,7 +462,7 @@ Cross-cutting dependencies:
 | M1 close-out | Complete | — |
 | M2 | 6–9 (actual) | Store/schema design, derived-field recomputation, campaign runs, dashboard prototype |
 | M3 | 4–6 (actual) | libxfoil integration, validation cases, low-Re failures |
-| M4 | 8–12 | Meshing, solver setup, mesh independence, validation |
+| M4 | 8–12 (actual) | OpenFOAM case writer, solver bridge, validation checks |
 | M4A (conditional) | 6–12 | Acoustic method maturity; measurement is separate |
 | M5 | 4–6 | Agent contract, guardrails, replay |
 | M6 | 4–6 | Orchestration, budgets, failure recovery |
@@ -525,13 +525,12 @@ Later gates:
 
 ## 11. Immediate next actions
 
-M3 is complete and G3 is passed. The next actions are:
+M4 is complete and G4 is passed. The next actions are:
 
-1. **Resolve the CFD environment route and M4 validation reference.**
-2. **Write `spec/SPEC-cad-autoresearch-M4.md`** — full-fan CFD with mesh
-   independence, convergence criteria, validation, and the same evaluator
-   contract.
-3. **Plan and build M4** only after its spec is approved.
+1. **Resolve the M5 model/provider and cost policy.**
+2. **Write `spec/SPEC-cad-autoresearch-M5.md`** — LLM research agent with
+   history-backed hypotheses, bounded proposals, guardrails, and replay.
+3. **Plan and build M5** only after its spec is approved.
 
 The production live dashboard remains in the M7 spec (D18); the M2 prototype is
 its API foundation.

@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from ..aero.xfoil_adapter import XfoilEvaluator
+from ..cfd.openfoam_adapter import OpenFoamEvaluator
 from ..cad.generator import generate_design
 from ..config import ConfigError, parse_config
 from ..evaluation.report import geometry_hash, utc_now_iso, write_json_atomic
@@ -139,6 +140,8 @@ def run_campaign(
             evaluator = GeometryEvaluator()
         elif evaluator_name == "xfoil-2d":
             evaluator = XfoilEvaluator()
+        elif evaluator_name == "openfoam-cfd":
+            evaluator = OpenFoamEvaluator()
         else:
             raise ValueError(f"unknown evaluator: {evaluator_name}")
 

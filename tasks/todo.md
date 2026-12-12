@@ -16,19 +16,19 @@ Status: ready for implementation. Source: `tasks/plan.md`,
 ## Phase 2 — Real solver and integration
 
 - [x] Task 4: fan-cfd env and real smoke test
-- [ ] Task 5: Runner `--evaluator openfoam-cfd`
+- [x] Task 5: Runner `--evaluator openfoam-cfd`
 
 ### Checkpoint B
-- [ ] Real OpenFOAM case runs or skips honestly
-- [ ] M2 record schema unchanged
+- [x] Real OpenFOAM case runs or skips honestly
+- [x] M2 record schema unchanged
 
 ## Phase 3 — Validation and gate
 
-- [ ] Task 6: Validation cases (`cfd/validation.py`)
-- [ ] Task 7: Full verification, docs, push
+- [x] Task 6: Validation cases (`cfd/validation.py`)
+- [x] Task 7: Full verification, docs, push
 
 ### Gate G4
-- [ ] Full suite passes; B0/M2/M3 regressions green
-- [ ] Limitations and no-overclaim verified
+- [x] Full suite passes; B0/M2/M3 regressions green
+- [x] Limitations and no-overclaim verified
 - [ ] Pushed to origin
 - [ ] Human review before M5

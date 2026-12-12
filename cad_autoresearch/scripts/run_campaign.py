@@ -35,7 +35,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--evaluator",
         default="geometry-only",
-        choices=("geometry-only", "xfoil-2d"),
+        choices=("geometry-only", "xfoil-2d", "openfoam-cfd"),
     )
     args = parser.parse_args(argv)
 
