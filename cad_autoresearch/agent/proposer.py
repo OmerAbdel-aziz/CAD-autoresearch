@@ -30,17 +30,22 @@ class Proposer:
         self.model = model
         self.config = config
         self.responder = responder
+        self.last_prompt: str = ""
+        self.last_response: str = ""
 
     def propose(self, context: HistoryContext) -> Proposal:
         prompt = context_to_prompt(context, self.space)
+        self.last_prompt = prompt
         if self.responder is None:
             raise ProposalError(["no responder configured; use dry-run or the OpenCode client"])
         raw = self.responder(prompt, self.config)
         if isinstance(raw, dict):
             response_text = json.dumps(raw, sort_keys=True)
+            self.last_response = response_text
             data = raw
         elif isinstance(raw, str):
             response_text = raw
+            self.last_response = raw
             try:
                 data = json.loads(raw)
             except json.JSONDecodeError as exc:

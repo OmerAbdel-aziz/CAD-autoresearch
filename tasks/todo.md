@@ -14,12 +14,12 @@ Status: ready for implementation. Source: `tasks/plan.md`,
 
 ## Phase 2 — Replay and API
 
-- [ ] Task 4: Replay record/restore (`agent/replay.py`)
-- [ ] Task 5: OpenCode API client (`agent/opencode_client.py`)
-- [ ] Task 6: `propose.py` CLI
+- [x] Task 4: Replay record/restore (`agent/replay.py`)
+- [x] Task 5: OpenCode API client (`agent/opencode_client.py`)
+- [x] Task 6: `propose.py` CLI
 
 ### Checkpoint B
-- [ ] Replay works; CLI dry-run deterministic
+- [x] Replay works; CLI dry-run deterministic
 
 ## Phase 3 — Verification
 
