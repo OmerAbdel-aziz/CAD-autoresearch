@@ -1,6 +1,6 @@
 # Spec: 2D Airfoil Aerodynamic Evaluation — Milestone 3 (V1)
 
-Status: proposed — awaiting human approval
+Status: implemented — M3 closed 2026-12-12
 Date: 2026-12-12
 Sources: `PROJECT_MASTER.md`, `tasks/PROJECT_PLAN.md`, `spec/SPEC-fan-autoresearch-M2.md`
 Code baseline: `fan_autoresearch` at `8c25277`
@@ -227,6 +227,24 @@ into M4.
 9. Pure tests pass without XFOIL; integration tests pass or skip honestly.
 10. No CFD, acoustics, LLM, database, dashboard, performance ranking, or
     classifier evaluation was added.
+
+## Implementation outcome (2026-12-12)
+
+M3 is implemented and verified. All success criteria above are met.
+
+| Result | Evidence |
+|---|---|
+| Full suite | 155 passed, 6 subtests passed (`pytest`, 331.1 s) |
+| Isolated env | `fan-aero` with Python 3.10.22 and conda-forge `libxfoil` 1.0 |
+| Real evaluation | B0: 5 stations × 21 AoA points generated through `libxfoil.so` |
+| Geometry validation | Pass — max camber 0.039999, thickness 0.119852 |
+| Symmetry validation | Pass — NACA 0012 at α=0 gives CL ≈ −1.2e−7 |
+| Convergence | 1 point fails (`s03`, α=1°) and is preserved as a failure |
+| Reference check | Explicitly skipped: no trusted low-Re reference bundled |
+| Evaluator selection | `--evaluator xfoil-2d` works; M2 store schema unchanged |
+
+The failure at very low Reynolds number is honest evidence of XFOIL's limits in
+this regime; no values were fabricated and no fan-level claim was made.
 
 ## 11. Out of scope (deferred)
 

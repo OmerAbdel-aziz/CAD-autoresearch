@@ -93,6 +93,11 @@ conda run -n fan-aero python -m unittest \
 Note: the conda package provides a library (`libxfoil.so`), not an `xfoil`
 command-line program; evaluation uses its C API via `ctypes`.
 
+M3 verification: geometry and symmetry checks pass; one very-low-Re point fails
+to converge and is preserved as a failure; no trusted low-Re reference polar was
+bundled, so no numeric reference tolerance is claimed. Results are 2D only — no
+fan-level performance or ranking.
+
 ## Earlier standalone component (preserved)
 
 - `airfoil_classification.ipynb` is untouched.

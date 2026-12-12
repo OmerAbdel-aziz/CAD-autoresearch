@@ -25,10 +25,10 @@ Status: ready for implementation. Source: `tasks/plan.md`,
 ## Phase 3 — Validation and gate
 
 - [x] Task 6: Validation cases and report (`aero/validation.py`)
-- [ ] Task 7: Full verification, gate G3 evidence, documentation
+- [x] Task 7: Full verification, gate G3 evidence, documentation
 
 ### Gate G3
-- [ ] Full suite passes; B0/M2 regressions green
-- [ ] Limitations and no-fan-claim verified
+- [x] Full suite passes; B0/M2 regressions green
+- [x] Limitations and no-fan-claim verified
 - [ ] Push to origin after verification
 - [ ] Human review before M4

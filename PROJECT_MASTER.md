@@ -76,7 +76,7 @@ Central principles:
 
 | Role | Path | Status | Meaning |
 |---|---|---|---|
-| **Main system** | `fan_autoresearch/` | **M1 and M2 complete and cleanly closed (2026-12-12)** | The autonomous fan research system being built here. |
+| **Main system** | `fan_autoresearch/` | **M1, M2 and M3 complete and cleanly closed (2026-12-12)** | The autonomous fan research system being built here. |
 | **Earlier standalone component** | `airfoil_classification.ipynb`, `README.md` | **Preserved, untouched** | A built-and-tested self-noise classifier that was a step toward the main system; not a geometry evaluator. |
 
 `fan_autoresearch` is the root project. The classifier is an earlier component
@@ -167,7 +167,7 @@ D1 (2026-12-12): top-level airfoil parameters are authoritative and continuous;
 |---|---|---|---|
 | **M1** | Baseline CAD generation | B0 geometry + validation + exports + conventions | **Complete and cleanly closed (2026-12-12)** |
 | **M2** | Deterministic experiment engine | Experiment records, design-space variation, geometry-only evaluation, keep/reject lifecycle, repeatable campaigns, **dashboard prototype** to run and view experiments. **No LLM.** | **Complete and closed (2026-12-12)** |
-| **M3** | Aerodynamic evaluation | Real 2D airfoil analysis (e.g. XFOIL), documented operating conditions, reliable metrics | Not started |
+| **M3** | Aerodynamic evaluation | Real 2D airfoil analysis (e.g. XFOIL), documented operating conditions, reliable metrics | **Complete and closed (2026-12-12)** |
 | **M4** | Full fan CFD | Rotor simulation (e.g. OpenFOAM), fan-level performance, convergence/validation criteria | Not started |
 | **M4A** (conditional) | Acoustic evaluation | Aeroacoustic simulation or physical measurement — **never the classifier**; scope decision pending | Not started |
 | **M5** | Intelligent research agent | LLM hypotheses using history, trade-off reasoning, evidence-backed proposals | Not started |
@@ -258,9 +258,20 @@ Both are reported; B0 is **not** silently altered.
 | Full suite | ✅ | 135 passed, 4 subtests passed (360.7 s) |
 | B0 regression | ✅ | Geometry hash unchanged; 45/45 checks |
 
+### Milestone 3 (verified 2026-12-12)
+
+| Piece | Status | Evidence |
+|---|---|---|
+| `fan-aero` env | ✅ | Python 3.10.22 + conda-forge `libxfoil`; isolated from `fan-cad` and notebook |
+| Conditions + coordinates | ✅ | Per-station Re ~2,200–3,500; 21-point AoA sweep; normalized XFOIL `.dat` files |
+| Evaluator contract | ✅ | `XfoilEvaluator` satisfies M2 protocol; `--evaluator xfoil-2d` works |
+| Real evaluation | ✅ | 5 stations × 21 points; 1 unconverged point preserved as failure |
+| Validation | ✅ | geometry pass, symmetry pass (CL ≈ −1.2e−7), reference explicitly skipped |
+| Full suite | ✅ | 155 passed, 6 subtests passed (331.1 s) |
+
 ---
 
-## 6. Known defects / debt (state after M2 close-out)
+## 6. Known defects / debt (state after M3 close-out)
 
 Resolved at close-out (2026-12-12):
 
@@ -319,6 +330,11 @@ fan_autoresearch/
   evaluation/clearance_validator.py   ← nominal + envelope + axial clearance
   evaluation/report.py                ← report schema, geometry hash, experiment record
   evaluation/preview.py               ← matplotlib render of tessellation (Agg)
+  aero/conditions.py                  ← station Re and AoA sweep (pure)
+  aero/coordinates.py                 ← normalized XFOIL .dat writer
+  aero/xfoil_lib.py                   ← ctypes bridge to libxfoil.so
+  aero/xfoil_adapter.py               ← M2 Evaluator implementation
+  aero/validation.py                  ← geometry/symmetry/convergence/reference checks
   engine/design_space.py              ← bounds, mutation, derived-field recomputation
   engine/evaluator.py                 ← evaluator protocol + geometry adapter
   engine/store.py                     ← v2 records, index, query, resume, archives
@@ -446,12 +462,13 @@ Still to write with M2/M3/M4 specs:
 - B0 regression 45/45 and geometry hash unchanged.
 - Rerun idempotency and resume verified.
 
-### Next — M3 specification (written, awaiting approval)
+### Next — M4 specification
 
-- `spec/SPEC-fan-autoresearch-M3.md` is written with D12/D13 resolved: isolated
-  `fan-aero` env with Python 3.10 + `libxfoil`, per-station Reynolds numbers,
-  and a −5°…+15° AoA sweep.
-- Review and approve it before any M3 code.
+- Write `spec/SPEC-fan-autoresearch-M4.md`: full-fan CFD with OpenFOAM-class
+  evaluation, mesh independence, convergence criteria, validation reference,
+  and the same evaluator contract.
+- Resolve the CFD environment route and validation reference before M4 code.
+- Do not start M4 implementation before its spec is approved.
 
 > SHIP is not yet relevant (local research tool). Use
 > `git-workflow-and-versioning` + `documentation-and-adrs` to keep history clean.
@@ -479,8 +496,9 @@ Still requiring human input:
    deferral (D11). See `tasks/PROJECT_PLAN.md` §5 and §10.
 8. **M2 budget/store — resolved.** 15-point OFAT campaign and file-based JSON
    store were implemented and verified (D9/D10).
-9. **Aero/CFD environments and validation references.** XFOIL/OpenFOAM install
-   routes, M3 operating conditions, and M4 reference data (D12–D14).
+9. **Aero/CFD environments and validation references.** XFOIL route and M3
+   conditions resolved (D12/D13); OpenFOAM route and M4 reference data remain
+   open (D14).
 10. **Agent/campaign/manufacturing policies.** M5 provider/cost, M6 core-hour
     budget and stopping rules, M7 manufacturing assumptions (D15–D17).
 11. **Dashboard (D18).** A local prototype is built in M2; the production live
@@ -528,7 +546,7 @@ PYTHONPATH=/home/omer/miniconda3/envs/fan-cad/lib \
   /home/omer/miniconda3/envs/fan-cad/bin/python \
   fan_autoresearch/scripts/check_environment.py
 
-# 5. Full suite with FreeCAD + FastAPI (135 expected passes, ~6 min)
+# 5. Full suite with FreeCAD + FastAPI + libxfoil (155 expected passes, ~5.5 min)
 PYTHONPATH=/home/omer/miniconda3/envs/fan-cad/lib \
   /home/omer/miniconda3/envs/fan-cad/bin/python -m pytest fan_autoresearch/tests -v
 
@@ -544,6 +562,12 @@ PYTHONPATH=/home/omer/miniconda3/envs/fan-cad/lib \
 PYTHONPATH=/home/omer/miniconda3/envs/fan-cad/lib \
   /home/omer/miniconda3/envs/fan-cad/bin/python \
   fan_autoresearch/scripts/serve_dashboard.py --port 8765
+
+# 9. Aero dry run (pure, no XFOIL):
+python3 fan_autoresearch/scripts/run_aero.py --dry-run
+
+# 10. Real 2D evaluation (isolated fan-aero env):
+conda run -n fan-aero python fan_autoresearch/scripts/run_aero.py
 ```
 
 ### Regenerate B0 safely (already done at close-out; future runs still need approval)
@@ -576,16 +600,16 @@ conda create -y -n fan-cad --override-channels -c conda-forge \
 
 ## 13. One-paragraph handoff
 
-Milestones 1 and 2 are **complete and cleanly closed**. M1 delivers deterministic
-B0 CAD (45/45 checks, FCStd/STEP/STL/JSON/PNG, reproducible hash
+Milestones 1, 2 and 3 are **complete and cleanly closed**. M1 delivers
+deterministic B0 CAD (45/45 checks, FCStd/STEP/STL/JSON/PNG, reproducible hash
 `sha256:4b784399…`). M2 adds the deterministic geometry-only experiment engine:
 machine-readable design space, config mutation, file-based experiment store with
 resume, replaceable evaluator protocol, OFAT campaign runner with preserved
-failures, and a local FastAPI dashboard prototype. The full campaign produced
-11 valid and 3 config-invalid points with no CAD failures; rerun was idempotent;
-the full suite passes 135 tests. `fan_autoresearch` is the main/root project,
-with the earlier classifier preserved as an earlier standalone component and
-never used as a geometry evaluator. The correct next move is to **write the M3
-spec** (XFOIL-class 2D evaluation, operating conditions, validation cases,
-uncertainty) after resolving the aero environment and operating-condition
-decisions — using DEFINE→PLAN→BUILD, **not** jumping into code.
+failures, and a local FastAPI dashboard prototype. M3 adds a real XFOIL-backed
+2D evaluator in the isolated `fan-aero` env, per-station Reynolds numbers, an AoA
+sweep, validation cases, and honest low-Re failure preservation. The full suite
+passes 155 tests. `fan_autoresearch` is the main/root project, with the earlier
+classifier preserved as a standalone component and never used as an evaluator.
+The correct next move is to **write the M4 spec** (full-fan CFD, mesh independence,
+convergence, validation reference) after resolving the CFD environment route —
+using DEFINE→PLAN→BUILD, **not** jumping into code.

@@ -130,7 +130,7 @@ Decisions intentionally deferred to milestone specs:
 |---|---|---|---|
 | M0/M1 | Baseline CAD foundation and clean close-out | **Complete** | G0 |
 | M2 | Deterministic geometry-only experiment engine | Complete (2026-12-12) | G1, G2 |
-| M3 | 2D airfoil aerodynamic evaluation | Not started | G3 |
+| M3 | 2D airfoil aerodynamic evaluation | Complete (2026-12-12) | G3 |
 | M4 | Full-fan CFD evaluation | Not started | G4 |
 | M4A (conditional) | Acoustic evaluation | Not started; scope decision pending | G4A |
 | M5 | Intelligent research agent | Not started | G5 |
@@ -461,7 +461,7 @@ Cross-cutting dependencies:
 |---|---:|---|
 | M1 close-out | Complete | — |
 | M2 | 6–9 (actual) | Store/schema design, derived-field recomputation, campaign runs, dashboard prototype |
-| M3 | 4–6 | XFOIL integration and validation cases |
+| M3 | 4–6 (actual) | libxfoil integration, validation cases, low-Re failures |
 | M4 | 8–12 | Meshing, solver setup, mesh independence, validation |
 | M4A (conditional) | 6–12 | Acoustic method maturity; measurement is separate |
 | M5 | 4–6 | Agent contract, guardrails, replay |
@@ -525,14 +525,13 @@ Later gates:
 
 ## 11. Immediate next actions
 
-M2 is complete and G2 is passed. The next actions are:
+M3 is complete and G3 is passed. The next actions are:
 
-1. **Resolve D12 and D13** — XFOIL/OpenFOAM environment route and M3 operating
-   conditions (Reynolds range, angle range, station treatment).
-2. **Write `spec/SPEC-fan-autoresearch-M3.md`** — 2D airfoil evaluation with
-   documented conditions, validation cases, uncertainty, and the evaluator
-   contract already defined in M2.
-3. **Plan and build M3** only after its spec is approved; no M3 code before then.
+1. **Resolve the CFD environment route and M4 validation reference.**
+2. **Write `spec/SPEC-fan-autoresearch-M4.md`** — full-fan CFD with mesh
+   independence, convergence criteria, validation, and the same evaluator
+   contract.
+3. **Plan and build M4** only after its spec is approved.
 
 The production live dashboard remains in the M7 spec (D18); the M2 prototype is
 its API foundation.
