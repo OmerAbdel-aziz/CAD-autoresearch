@@ -209,6 +209,22 @@ class TestCampaignRunner(unittest.TestCase):
         self.assertTrue(backups)
         self.assertTrue((backups[0] / "C1-001" / "experiment.json").is_file())
 
+    def test_runner_selects_xfoil_evaluator_by_name(self):
+        with patch(
+            "fan_autoresearch.engine.campaign.generate_design", side_effect=fake_generate
+        ), patch("fan_autoresearch.engine.campaign.XfoilEvaluator") as xfoil:
+            xfoil.return_value.protocol_version = "evaluator-v1"
+            xfoil.return_value.name = "xfoil-2d"
+            xfoil.return_value.version = "0.1.0"
+            report = self.run_campaign(evaluator_name="xfoil-2d", max_experiments=1)
+
+        xfoil.assert_called_once_with()
+        self.assertEqual(report["evaluator"], "xfoil-2d")
+
+    def test_unknown_evaluator_name_is_rejected(self):
+        with self.assertRaises(ValueError):
+            self.run_campaign(evaluator_name="does-not-exist", max_experiments=1)
+
     def test_report_explicitly_denies_performance_ranking(self):
         with patch(
             "fan_autoresearch.engine.campaign.generate_design", side_effect=fake_generate

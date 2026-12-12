@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from ..aero.xfoil_adapter import XfoilEvaluator
 from ..cad.generator import generate_design
 from ..config import ConfigError, parse_config
 from ..evaluation.report import geometry_hash, utc_now_iso, write_json_atomic
@@ -122,6 +123,7 @@ def run_campaign(
     force: bool = False,
     render: bool = True,
     evaluator: Any | None = None,
+    evaluator_name: str = "geometry-only",
 ) -> dict[str, Any]:
     """Execute pending OFAT candidates and write records plus a campaign report.
 
@@ -132,7 +134,13 @@ def run_campaign(
     space = load_design_space(design_space_path)
     root = Path(experiments_dir) if experiments_dir else PACKAGE_ROOT / "experiments"
     export_root = Path(exports_dir) if exports_dir else PACKAGE_ROOT / "exports"
-    evaluator = evaluator or GeometryEvaluator()
+    if evaluator is None:
+        if evaluator_name == "geometry-only":
+            evaluator = GeometryEvaluator()
+        elif evaluator_name == "xfoil-2d":
+            evaluator = XfoilEvaluator()
+        else:
+            raise ValueError(f"unknown evaluator: {evaluator_name}")
 
     all_candidates = enumerate_ofat(space, campaign_id)
     variants = [candidate for candidate in all_candidates if candidate.experiment_id != "B0"]
@@ -324,6 +332,7 @@ def run_campaign(
         "campaign_id": campaign_id,
         "generated_at": utc_now_iso(),
         "strategy": "ofat",
+        "evaluator": evaluator_name,
         "evaluation_protocol_version": evaluator.protocol_version,
         "total": len(planned_ids) + 1,
         "baseline": {"experiment_id": "B0", "geometry_hash": baseline_hash},

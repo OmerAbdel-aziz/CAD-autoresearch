@@ -1,11 +1,13 @@
 """Pure tests for XFOIL station coordinate generation."""
 
 import hashlib
+import json
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from fan_autoresearch.aero.conditions import load_aero_conditions, station_conditions
 from fan_autoresearch.aero.coordinates import write_station_coordinates
@@ -80,6 +82,26 @@ class TestStationCoordinates(unittest.TestCase):
         self.assertIn("aoa", completed.stdout)
         self.assertIn("sha256:", completed.stdout)
         self.assertTrue((self.root / "cli" / "summary.json").is_file())
+
+
+class TestRunAeroEvaluation(unittest.TestCase):
+    def test_real_mode_writes_evaluation_result(self):
+        from fan_autoresearch.engine.evaluator import EvaluationResult
+        from fan_autoresearch.scripts.run_aero import main
+
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary)
+            result = EvaluationResult(
+                "pass", (), {"stations": {}}, (), None, {"name": "xfoil-2d"}
+            )
+            with patch("fan_autoresearch.scripts.run_aero.XfoilEvaluator") as evaluator:
+                evaluator.return_value.evaluate.return_value = result
+                code = main(["--output-dir", str(output)])
+
+            self.assertEqual(code, 0)
+            written = json.loads((output / "aero_result.json").read_text(encoding="utf-8"))
+            self.assertEqual(written["status"], "pass")
+            self.assertEqual(written["provenance"]["name"], "xfoil-2d")
 
 
 if __name__ == "__main__":

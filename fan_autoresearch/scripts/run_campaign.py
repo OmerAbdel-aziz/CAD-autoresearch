@@ -33,6 +33,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--exports-dir", default=None)
     parser.add_argument("--max-experiments", type=int, default=None)
     parser.add_argument("--no-render", action="store_true")
+    parser.add_argument(
+        "--evaluator",
+        default="geometry-only",
+        choices=("geometry-only", "xfoil-2d"),
+    )
     args = parser.parse_args(argv)
 
     if args.dry_run:
@@ -58,6 +63,7 @@ def main(argv: list[str] | None = None) -> int:
         max_experiments=args.max_experiments,
         force=args.force,
         render=not args.no_render,
+        evaluator_name=args.evaluator,
     )
     print(f"Campaign {report['campaign_id']} complete: {report['total']} experiment points")
     print(f"  summary: {report['summary']}")

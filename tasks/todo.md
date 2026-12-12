@@ -16,11 +16,11 @@ Status: ready for implementation. Source: `tasks/plan.md`,
 
 - [x] Task 3: XFOIL adapter with fake runner (`aero/xfoil_adapter.py`)
 - [x] Task 4: Provision `fan-aero` and real XFOIL smoke test
-- [ ] Task 5: Runner `--evaluator` flag (`scripts/run_campaign.py`, `engine/campaign.py`)
+- [x] Task 5: Runner `--evaluator` flag (`scripts/run_campaign.py`, `engine/campaign.py`)
 
 ### Checkpoint B
-- [ ] Aero evaluator runs on a real campaign candidate
-- [ ] M2 store schema unchanged
+- [x] Aero evaluator runs on a real campaign candidate
+- [x] M2 store schema unchanged
 
 ## Phase 3 — Validation and gate
 
