@@ -21,6 +21,14 @@ PACKAGE_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DESIGN_SPACE = PACKAGE_ROOT / "configs" / "design_space_b0.json"
 
 
+def _is_under(path: Path, base: Path) -> bool:
+    try:
+        path.relative_to(base)
+        return True
+    except ValueError:
+        return False
+
+
 def create_app(
     experiments_dir: str | Path | None = None,
     exports_dir: str | Path | None = None,
@@ -63,6 +71,29 @@ def create_app(
             "experiment_id": experiment_id,
             "artifacts": record.get("artifacts", {}),
         }
+
+    @app.get("/api/files/{campaign_id}/{experiment_id}/{artifact}")
+    def get_file(campaign_id: str, experiment_id: str, artifact: str):
+        allowed = {
+            "config_json", "fcstd", "step", "stl", "rotor_step",
+            "housing_step", "validation_json", "preview_png",
+        }
+        if artifact not in allowed:
+            raise HTTPException(status_code=404, detail="unknown artifact")
+        record = get_experiment(campaign_id, experiment_id)
+        value = record.get("artifacts", {}).get(artifact)
+        if not value:
+            raise HTTPException(status_code=404, detail="artifact not recorded")
+        path = Path(value)
+        if not path.is_file():
+            raise HTTPException(status_code=404, detail="artifact file missing")
+        resolved = path.resolve()
+        bases = (exports.resolve(), root.resolve())
+        if not any(_is_under(resolved, base) for base in bases):
+            raise HTTPException(status_code=404, detail="artifact outside store")
+        if artifact == "preview_png":
+            return FileResponse(path, media_type="image/png")
+        return FileResponse(path, filename=path.name, media_type="application/octet-stream")
 
     @app.post("/api/campaigns/{campaign_id}/run")
     def run(

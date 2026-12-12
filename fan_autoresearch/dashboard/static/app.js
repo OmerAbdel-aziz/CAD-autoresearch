@@ -29,13 +29,28 @@ function renderCampaigns(campaigns) {
     .join("  ·  ");
 }
 
+function fileURL(record, artifact) {
+  return `/api/files/${encodeURIComponent(record.campaign_id)}/${encodeURIComponent(record.experiment_id)}/${artifact}`;
+}
+
+function hasArtifact(record, artifact) {
+  return Boolean((record.artifacts || {})[artifact]);
+}
+
+function addLink(parent, label, href) {
+  const link = document.createElement("a");
+  link.href = href;
+  link.textContent = label;
+  parent.appendChild(link);
+}
+
 function renderExperiments(records) {
   const body = document.getElementById("experiments");
   body.innerHTML = "";
   if (!records.length) {
     const row = body.insertRow();
     const cell = row.insertCell();
-    cell.colSpan = 6;
+    cell.colSpan = 7;
     cell.textContent = "No experiment records yet.";
     return;
   }
@@ -48,11 +63,35 @@ function renderExperiments(records) {
     decision.className = record.decision || "";
     row.insertCell().textContent = shortHash(record.geometry_hash);
     row.insertCell().textContent = changeText(record);
-    const artifacts = row.insertCell();
-    const link = document.createElement("a");
-    link.href = `/api/artifacts/${encodeURIComponent(record.campaign_id)}/${encodeURIComponent(record.experiment_id)}`;
-    link.textContent = "artifacts";
-    artifacts.appendChild(link);
+
+    const preview = row.insertCell();
+    if (hasArtifact(record, "preview_png")) {
+      const link = document.createElement("a");
+      link.href = fileURL(record, "preview_png");
+      link.target = "_blank";
+      const image = document.createElement("img");
+      image.className = "thumb";
+      image.alt = `CAD preview ${record.experiment_id}`;
+      image.src = fileURL(record, "preview_png");
+      image.onerror = () => { preview.textContent = "no preview"; };
+      link.appendChild(image);
+      preview.appendChild(link);
+    } else {
+      preview.textContent = "no preview";
+    }
+
+    const downloads = row.insertCell();
+    downloads.className = "downloads";
+    for (const [name, artifact] of [
+      ["STEP", "step"], ["STL", "stl"], ["FCStd", "fcstd"],
+      ["validation", "validation_json"],
+    ]) {
+      if (hasArtifact(record, artifact)) addLink(downloads, name, fileURL(record, artifact));
+    }
+    addLink(
+      downloads, "record",
+      `/api/experiments/${encodeURIComponent(record.campaign_id)}/${encodeURIComponent(record.experiment_id)}`
+    );
   }
 }
 

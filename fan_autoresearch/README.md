@@ -60,8 +60,9 @@ python3 fan_autoresearch/scripts/run_campaign.py --dry-run
 Records live under `experiments/<campaign>/`, CAD artifacts under
 `exports/<experiment-id>/`, and the campaign summary at
 `experiments/<campaign>/report.json`. The dashboard calls the same runner/store
-API that the CLI uses. FastAPI, uvicorn, and httpx are installed only in the
-isolated CAD environment.
+API that the CLI uses, serves each candidate's rendered CAD preview inline, and
+offers STEP / STL / FCStd / validation downloads through `/api/files/...`.
+FastAPI, uvicorn, and httpx are installed only in the isolated CAD environment.
 
 ## Earlier standalone component (preserved)
 

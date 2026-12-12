@@ -429,7 +429,7 @@ M2 is implemented and verified. All success criteria above are met.
 
 | Result | Evidence |
 |---|---|
-| Full suite | 132 passed, 4 subtests passed (`pytest`, 390.4 s) |
+| Full suite | 135 passed, 4 subtests passed (`pytest`, 360.7 s) |
 | Pure suite | 130 tests run in base Python; FreeCAD/FastAPI tests skip or pass as available |
 | Full campaign | 15 experiment points: 11 valid, 3 config-invalid, 0 CAD failures, 0 validation failures |
 | Failures preserved | 14 v2 records in the store; config-invalid candidates retained with reasons |

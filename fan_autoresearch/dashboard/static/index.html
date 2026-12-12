@@ -22,6 +22,8 @@
     .invalid { color: #b91c1c; font-weight: 600; }
     .failed { color: #b45309; font-weight: 600; }
     #run-status { margin-top: 0.75rem; font-size: 0.9rem; }
+    .thumb { width: 110px; height: auto; border: 1px solid #d4d4d8; border-radius: 3px; }
+    .downloads { display: flex; flex-direction: column; gap: 0.15rem; }
   </style>
 </head>
 <body>
@@ -52,9 +54,9 @@
       <h2>Experiments</h2>
       <table>
         <thead>
-          <tr><th>ID</th><th>Status</th><th>Decision</th><th>Geometry hash</th><th>Change</th><th>Artifacts</th></tr>
+          <tr><th>ID</th><th>Status</th><th>Decision</th><th>Geometry hash</th><th>Change</th><th>Preview</th><th>CAD files</th></tr>
         </thead>
-        <tbody id="experiments"><tr><td colspan="6">Loading…</td></tr></tbody>
+        <tbody id="experiments"><tr><td colspan="7">Loading…</td></tr></tbody>
       </table>
     </section>
   </main>

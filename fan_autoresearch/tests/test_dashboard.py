@@ -18,7 +18,7 @@ except ImportError:
     HAS_FASTAPI = False
 
 
-def record(experiment="C1-001", status="completed", decision="valid"):
+def record(experiment="C1-001", status="completed", decision="valid", artifacts=None):
     return make_record(
         experiment,
         "C1",
@@ -33,7 +33,7 @@ def record(experiment="C1-001", status="completed", decision="valid"):
         validation_status="passed" if decision == "valid" else "failed",
         decision=decision,
         status=status,
-        artifacts={"validation_json": "/tmp/validation.json"},
+        artifacts=artifacts or {"validation_json": "/tmp/validation.json"},
     )
 
 
@@ -50,6 +50,52 @@ class TestDashboardBridge(unittest.TestCase):
 
     def tearDown(self):
         self.temp.cleanup()
+
+    def register_with_files(self, experiment="C1-001"):
+        directory = self.exports / experiment
+        directory.mkdir(parents=True, exist_ok=True)
+        preview = directory / "preview.png"
+        preview.write_bytes(b"\x89PNG\r\n\x1a\n" + b"fake preview bytes")
+        step = directory / f"{experiment}.step"
+        step.write_text("ISO-10303-21; fake STEP", encoding="utf-8")
+        fcstd = directory / f"{experiment}.FCStd"
+        fcstd.write_bytes(b"PK\x03\x04 fake FCStd")
+        register_record(
+            self.experiments,
+            record(
+                experiment,
+                artifacts={
+                    "preview_png": str(preview),
+                    "step": str(step),
+                    "fcstd": str(fcstd),
+                },
+            ),
+        )
+
+    def test_serves_preview_image(self):
+        self.register_with_files()
+
+        response = self.client.get("/api/files/C1/C1-001/preview_png")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers["content-type"], "image/png")
+        self.assertTrue(response.content.startswith(b"\x89PNG"))
+
+    def test_serves_step_as_download(self):
+        self.register_with_files()
+
+        response = self.client.get("/api/files/C1/C1-001/step")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("attachment", response.headers["content-disposition"])
+        self.assertIn("C1-001.step", response.headers["content-disposition"])
+
+    def test_unknown_artifact_is_404(self):
+        self.register_with_files()
+
+        self.assertEqual(
+            self.client.get("/api/files/C1/C1-001/unknown").status_code, 404
+        )
 
     def test_lists_campaigns_from_index(self):
         register_campaign(self.experiments, "C1", ["C1-001"], "ofat")
@@ -93,6 +139,7 @@ class TestDashboardBridge(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("Fan Autoresearch", response.text)
         self.assertIn("Run campaign", response.text)
+        self.assertIn("Preview", response.text)
 
     def test_static_ui_files_exist_and_call_api(self):
         static = Path(__file__).resolve().parents[1] / "dashboard" / "static"
@@ -101,7 +148,8 @@ class TestDashboardBridge(unittest.TestCase):
         script = (static / "app.js").read_text(encoding="utf-8")
         self.assertIn("/api/campaigns", script)
         self.assertIn("/api/experiments", script)
-        self.assertIn("/api/artifacts", script)
+        self.assertIn("/api/files/", script)
+        self.assertIn("preview_png", script)
         self.assertIn("/run", script)
         served = self.client.get("/static/app.js")
         self.assertEqual(served.status_code, 200)

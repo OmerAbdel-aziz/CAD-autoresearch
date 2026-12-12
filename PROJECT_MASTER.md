@@ -255,7 +255,7 @@ Both are reported; B0 is **not** silently altered.
 | OFAT campaign | ✅ | 15 points: 11 valid, 3 config-invalid, 0 CAD failures; failures preserved |
 | Idempotency / resume | ✅ | Rerun produced identical summary with no new CAD work; resume runs only pending |
 | Dashboard prototype | ✅ | FastAPI endpoints + static UI; run/artifacts/process views |
-| Full suite | ✅ | 132 passed, 4 subtests passed (390.4 s) |
+| Full suite | ✅ | 135 passed, 4 subtests passed (360.7 s) |
 | B0 regression | ✅ | Geometry hash unchanged; 45/45 checks |
 
 ---
@@ -442,7 +442,7 @@ Still to write with M2/M3/M4 specs:
 
 ### Step 4 — VERIFY / REVIEW ✅ complete (2026-12-12)
 
-- 132 tests passed with FreeCAD + FastAPI (390.4 s); 4 subtests passed.
+- 135 tests passed with FreeCAD + FastAPI (360.7 s); 4 subtests passed.
 - B0 regression 45/45 and geometry hash unchanged.
 - Rerun idempotency and resume verified.
 
@@ -528,7 +528,7 @@ PYTHONPATH=/home/omer/miniconda3/envs/fan-cad/lib \
   /home/omer/miniconda3/envs/fan-cad/bin/python \
   fan_autoresearch/scripts/check_environment.py
 
-# 5. Full suite with FreeCAD + FastAPI (132 expected passes, ~6.5 min)
+# 5. Full suite with FreeCAD + FastAPI (135 expected passes, ~6 min)
 PYTHONPATH=/home/omer/miniconda3/envs/fan-cad/lib \
   /home/omer/miniconda3/envs/fan-cad/bin/python -m pytest fan_autoresearch/tests -v
 
@@ -583,7 +583,7 @@ machine-readable design space, config mutation, file-based experiment store with
 resume, replaceable evaluator protocol, OFAT campaign runner with preserved
 failures, and a local FastAPI dashboard prototype. The full campaign produced
 11 valid and 3 config-invalid points with no CAD failures; rerun was idempotent;
-the full suite passes 132 tests. `fan_autoresearch` is the main/root project,
+the full suite passes 135 tests. `fan_autoresearch` is the main/root project,
 with the earlier classifier preserved as an earlier standalone component and
 never used as a geometry evaluator. The correct next move is to **write the M3
 spec** (XFOIL-class 2D evaluation, operating conditions, validation cases,
