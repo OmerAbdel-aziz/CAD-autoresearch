@@ -159,7 +159,7 @@ def run_campaign(
             _archive_directory(export_root / candidate.experiment_id)
 
     planned_ids = [candidate.experiment_id for candidate in variants]
-    register_campaign(root, campaign_id, planned_ids, "ofat")
+    register_campaign(root, campaign_id, planned_ids, "ofat", evaluator=evaluator_name)
     pending_ids = set(resume(root, campaign_id))
     if max_experiments is not None:
         pending_ids &= set(planned_ids[:max_experiments])

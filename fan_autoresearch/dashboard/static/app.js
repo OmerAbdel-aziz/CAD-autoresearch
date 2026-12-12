@@ -11,6 +11,15 @@ function shortHash(hash) {
   return hash.replace("sha256:", "").slice(0, 12);
 }
 
+function clMax(record) {
+  const stations = ((record.metrics || {}).stations) || {};
+  for (const key of Object.keys(stations)) {
+    const value = ((stations[key] || {}).summary || {}).cl_max;
+    if (value !== null && value !== undefined) return value.toFixed(3);
+  }
+  return "-";
+}
+
 function changeText(record) {
   const changes = record.parameter_changes || {};
   const keys = Object.keys(changes);
@@ -50,7 +59,7 @@ function renderExperiments(records) {
   if (!records.length) {
     const row = body.insertRow();
     const cell = row.insertCell();
-    cell.colSpan = 7;
+    cell.colSpan = 9;
     cell.textContent = "No experiment records yet.";
     return;
   }
@@ -61,6 +70,8 @@ function renderExperiments(records) {
     const decision = row.insertCell();
     decision.textContent = record.decision || "-";
     decision.className = record.decision || "";
+    row.insertCell().textContent = (record.evaluator || {}).name || "-";
+    row.insertCell().textContent = clMax(record);
     row.insertCell().textContent = shortHash(record.geometry_hash);
     row.insertCell().textContent = changeText(record);
 

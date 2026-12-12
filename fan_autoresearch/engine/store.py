@@ -124,6 +124,7 @@ def register_campaign(
     campaign_id: str,
     experiment_ids: list[str],
     strategy: str,
+    evaluator: str = "geometry-only",
 ) -> Path:
     """Write a campaign definition with its deterministic experiment IDs."""
 
@@ -133,12 +134,14 @@ def register_campaign(
         {
             "campaign_id": campaign_id,
             "strategy": strategy,
+            "evaluator": evaluator,
             "experiment_ids": list(experiment_ids),
         },
     )
     index = load_index(root)
     index["campaigns"][campaign_id] = {
         "strategy": strategy,
+        "evaluator": evaluator,
         "experiment_ids": list(experiment_ids),
     }
     _write_index(root, index)

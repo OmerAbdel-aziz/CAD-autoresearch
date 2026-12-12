@@ -30,5 +30,5 @@ Status: ready for implementation. Source: `tasks/plan.md`,
 ### Gate G3
 - [x] Full suite passes; B0/M2 regressions green
 - [x] Limitations and no-fan-claim verified
-- [ ] Push to origin after verification
+- [x] Push to origin after verification
 - [ ] Human review before M4

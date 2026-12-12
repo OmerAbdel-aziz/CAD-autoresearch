@@ -29,7 +29,8 @@ def record(experiment="C1-001", status="completed", decision="valid", artifacts=
         authoritative_parameters={"airfoil.max_camber": 0.02},
         configuration={"name": "B0"},
         geometry_hash="sha256:aaa",
-        evaluator={"name": "geometry-only", "version": "0.1.0"},
+        evaluator={"name": "xfoil-2d", "version": "0.1.0"},
+        metrics={"stations": {"s00": {"summary": {"cl_max": 0.692}}}},
         validation_status="passed" if decision == "valid" else "failed",
         decision=decision,
         status=status,
@@ -139,6 +140,8 @@ class TestDashboardBridge(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("Fan Autoresearch", response.text)
         self.assertIn("Run campaign", response.text)
+        self.assertIn("Evaluator", response.text)
+        self.assertIn("CL max", response.text)
         self.assertIn("Preview", response.text)
 
     def test_static_ui_files_exist_and_call_api(self):
@@ -150,6 +153,8 @@ class TestDashboardBridge(unittest.TestCase):
         self.assertIn("/api/experiments", script)
         self.assertIn("/api/files/", script)
         self.assertIn("preview_png", script)
+        self.assertIn("clMax", script)
+        self.assertIn("record.evaluator", script)
         self.assertIn("/run", script)
         served = self.client.get("/static/app.js")
         self.assertEqual(served.status_code, 200)

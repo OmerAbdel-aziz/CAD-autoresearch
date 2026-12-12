@@ -2,6 +2,15 @@
 
 **From NASA wind-tunnel data to a softmax classifier that predicts noise category — in one notebook.**
 
+> **Project status — this notebook is the starting point, not the final product.**
+> It is the original self-noise classification work, preserved intact. The
+> repository has since been upgraded into **[`fan_autoresearch`](fan_autoresearch/README.md)**,
+> an autonomous fan engineering research system: parametric CAD → independent
+> evaluation → reproducible experiments → an AI research loop → human-approved
+> final design. The classifier remains a standalone earlier component; its
+> outputs are **not** used to evaluate new geometry. See
+> [`PROJECT_MASTER.md`](PROJECT_MASTER.md) for the verified state and roadmap.
+
 ---
 
 ## Why Airfoil Noise?
@@ -157,17 +166,27 @@ The softmax pattern scales from 3 classes to 10, 20, or 100 — the architecture
 
 ---
 
-## Fan CAD autoresearch (main project)
+## The upgrade: `fan_autoresearch` (main project)
 
-Milestone 1 adds a deterministic parametric CAD foundation under
-[`fan_autoresearch/`](fan_autoresearch/README.md). It generates and validates
-the B0 fan geometry and exports FreeCAD, STEP, STL, JSON, and PNG artifacts.
-This is the **main project** in this repository. The earlier airfoil-noise
-classifier was a standalone, built-and-tested component and a step toward this
-full system; it stays preserved. The experiment loop does **not** use the noise
-model to evaluate new fan geometry. The existing notebook, data flow, and
-classification workflow are unchanged.
+[`fan_autoresearch/`](fan_autoresearch/README.md) is the **main project** in this
+repository. The notebook above remains the original, self-contained learning
+project; it is preserved unchanged and is not required to run the new system.
 
-Milestone 2 adds a deterministic geometry-only experiment engine, a preserved
-campaign log, and a local dashboard prototype for running experiments and
-viewing CAD artifacts and process state.
+The upgrade path, milestone by milestone:
+
+- **M1 — CAD foundation:** deterministic B0 fan geometry, FreeCAD validation,
+  FCStd/STEP/STL/JSON/PNG exports, and reproducible geometry hashes.
+- **M2 — Experiment engine:** machine-readable design space, config mutation,
+  file-based experiment store with resume, replaceable evaluator protocol,
+  OFAT campaigns that preserve failures, and a local dashboard prototype for
+  running experiments and viewing CAD artifacts and process state.
+- **M3 — 2D aerodynamics:** XFOIL-backed section evaluation in an isolated
+  environment, per-station Reynolds numbers, angle-of-attack sweeps, validation
+  cases, and explicit 2D-only limitations.
+- **M4–M7 (planned):** full-fan CFD, an intelligent research agent, autonomous
+  campaigns, and a final engineering review with human approval and a production
+  live dashboard.
+
+The classifier was a standalone component built and tested on its own before
+the full system; it is not an evaluator of new geometry. The notebook, its data
+flow, and the classification workflow remain unchanged.

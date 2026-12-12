@@ -12,7 +12,7 @@ from fan_autoresearch.config import parse_config
 from fan_autoresearch.evaluation.report import geometry_hash
 from fan_autoresearch.engine.campaign import dry_run_report, enumerate_ofat, run_campaign
 from fan_autoresearch.engine.design_space import baseline_point, load_design_space
-from fan_autoresearch.engine.store import query
+from fan_autoresearch.engine.store import load_index, query
 
 ROOT = Path(__file__).resolve().parents[2]
 SPACE_PATH = ROOT / "fan_autoresearch" / "configs" / "design_space_b0.json"
@@ -220,6 +220,8 @@ class TestCampaignRunner(unittest.TestCase):
 
         xfoil.assert_called_once_with()
         self.assertEqual(report["evaluator"], "xfoil-2d")
+        index = load_index(self.experiments)
+        self.assertEqual(index["campaigns"]["C1"]["evaluator"], "xfoil-2d")
 
     def test_unknown_evaluator_name_is_rejected(self):
         with self.assertRaises(ValueError):
