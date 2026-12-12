@@ -1,32 +1,24 @@
-# Milestone 5 Task List
+# Milestone 6 Task List
 
 Status: ready for implementation. Source: `tasks/plan.md`,
-`spec/SPEC-cad-autoresearch-M5.md` (approved).
+`spec/SPEC-cad-autoresearch-M6.md` (approved).
 
-## Phase 1 — Pure agent foundation
+## Phase 1 — Pure campaign logic
 
-- [x] Task 1: Proposal schema and config (`agent/schema.py`, `configs/agent_b0.json`)
-- [x] Task 2: History context builder (`agent/context.py`)
-- [x] Task 3: Proposer with fake responder (`agent/proposer.py`)
+- [ ] Task 1: Budget accounting and config (`campaign/budgets.py`, `configs/campaign_b0.json`)
+- [ ] Task 2: Best-candidate registry (`campaign/registry.py`)
+- [ ] Task 3: Autonomous runner with fakes (`campaign/runner.py`)
 
 ### Checkpoint A
-- [x] Pure tests pass; no network calls
+- [ ] Pure tests pass; no API/solver calls
 
-## Phase 2 — Replay and API
+## Phase 2 — CLI and verification
 
-- [x] Task 4: Replay record/restore (`agent/replay.py`)
-- [x] Task 5: OpenCode API client (`agent/opencode_client.py`)
-- [x] Task 6: `propose.py` CLI
+- [ ] Task 4: `run_autonomous.py` CLI
+- [ ] Task 5: Full verification, docs, push
 
-### Checkpoint B
-- [x] Replay works; CLI dry-run deterministic
-
-## Phase 3 — Verification
-
-- [x] Task 7: Full verification, docs, push
-
-### Gate G5
-- [x] Full suite passes; M1–M4 regressions green
-- [x] No real API call in tests; no secrets committed
+### Gate G6
+- [ ] Full suite passes; M1–M5 regressions green
+- [ ] No real API/solver call in tests; no secrets committed
 - [ ] Pushed to origin
-- [ ] Human review before M6
+- [ ] Human review before M7

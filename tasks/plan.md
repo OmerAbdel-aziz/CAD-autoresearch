@@ -1,90 +1,70 @@
-# Implementation Plan: Intelligent Research Agent (Milestone 5)
+# Implementation Plan: Autonomous Campaigns (Milestone 6)
 
-Source spec: `spec/SPEC-cad-autoresearch-M5.md` (approved 2026-12-12)
-Archived plans: `plan-M1.md` … `plan-M4.md`
+Source spec: `spec/SPEC-cad-autoresearch-M6.md` (approved 2026-12-12)
+Archived plans: `plan-M1.md` … `plan-M5.md`
 Status: ready for implementation
 
 ## Overview
 
-Build an OpenCode-API-backed research agent that proposes bounded parameter
-changes from experiment history. Pure schema/context/guardrail/replay logic comes
-first; the API client is isolated and never called by tests. M5 adds no
-autonomous loop.
+Build the autonomous campaign loop, budget accounting, and best-candidate
+registry. All tests use a fake proposer and fake evaluator; no API or solver
+calls. M6 adds no dashboard code and never promotes a design.
 
 ## Architecture decisions
 
-- OpenCode API client reads endpoint/key/model from env; no secrets committed.
-- Proposal is a frozen dataclass + JSON schema; guardrails enforced before use.
-- History context comes from M2 store records only; no CAD binaries.
-- Replay records prompt/model/settings/response/hash; non-determinism recorded.
-- Fake responder used for all tests; real API call is a manual smoke check.
+- M5 `Proposer` and M2 `Evaluator` are injected interfaces.
+- M2 store records every attempt; state persists spent budget and strikes.
+- Stop on 10 candidates, 4 core-hours, or 3 consecutive strikes.
+- Registry ranks only valid candidates on a recorded evaluator metric.
+- `--dry-run` is the only executable path in tests.
 
 ## Dependency graph
 
 ```
-schema + config (Task 1)
-       │
-       ▼
-context builder (Task 2) ──► proposer + guardrails (Task 3)
-                                   │
-                                   ▼
-                     Checkpoint A → replay (Task 4)
-                                   │
-                                   ▼
-                     OpenCode client + CLI (Tasks 5–6)
-                                   │
-                                   ▼
-                     verify, docs, push (Task 7)
+budgets (Task 1) ──┐
+registry (Task 2) ─┼─► runner (Task 3) ─► Checkpoint A
+config (Task 1)   ─┘        │
+                            ▼
+                  CLI (Task 4) ─► verify/docs/push (Task 5)
 ```
 
 ## Task list
 
-**Task 1: Proposal schema and config** (S)
-- Acceptance: valid proposal accepted; out-of-bounds/unknown/evidence/decision fields rejected.
-- Verify: `python3 -m unittest cad_autoresearch.tests.test_agent_schema -v`
-- Files: `agent/schema.py`, `configs/agent_b0.json`, tests.
+**Task 1: Budget accounting and config** (S)
+- Acceptance: 10-run / 4 core-hour / 3-strike rules; deterministic state.
+- Verify: `python3 -m unittest cad_autoresearch.tests.test_campaign_budgets -v`
+- Files: `campaign/budgets.py`, `configs/campaign_b0.json`, tests.
 
-**Task 2: History context builder** (S, depends on 1)
-- Acceptance: deterministic records; parameters/metrics/decisions/failures; no binaries.
-- Verify: `python3 -m unittest cad_autoresearch.tests.test_agent_context -v`
-- Files: `agent/context.py`, tests.
+**Task 2: Best-candidate registry** (S)
+- Acceptance: valid candidates only; documented metric; geometry-only limitation.
+- Verify: `python3 -m unittest cad_autoresearch.tests.test_campaign_registry -v`
+- Files: `campaign/registry.py`, tests.
 
-**Task 3: Proposer with fake responder** (M, depends on 2)
-- Acceptance: satisfies proposer interface; guardrails; rejected proposals preserved.
-- Verify: `python3 -m unittest cad_autoresearch.tests.test_agent_proposer -v`
-- Files: `agent/proposer.py`, tests.
+**Task 3: Autonomous runner with fakes** (M, depends on 1–2)
+- Acceptance: full loop, failures preserved, strikes/budget stops, resume, no duplicates.
+- Verify: `python3 -m unittest cad_autoresearch.tests.test_campaign_runner -v`
+- Files: `campaign/runner.py`, tests.
 
 ### Checkpoint A
-- Pure tests pass; no network calls.
+- Pure tests pass; no API/solver calls.
 
-**Task 4: Replay record/restore** (S, depends on 3)
-- Acceptance: replay equality or explicit non-determinism record.
-- Verify: `python3 -m unittest cad_autoresearch.tests.test_agent_replay -v`
-- Files: `agent/replay.py`, tests.
-
-**Task 5: OpenCode API client** (S, depends on 3)
-- Acceptance: env-configured client; no secrets in repo; manual smoke only.
-- Verify: import/config test; no test calls the API.
-- Files: `agent/opencode_client.py`, tests.
-
-**Task 6: `propose.py` CLI** (S, depends on 4, 5)
-- Acceptance: `--dry-run` deterministic; `--replay` works; real mode requires approval.
+**Task 4: `run_autonomous.py` CLI** (S, depends on 3)
+- Acceptance: `--dry-run` deterministic; `--replay`/`--force` safe.
 - Verify: CLI smoke tests.
-- Files: `scripts/propose.py`, tests.
+- Files: `scripts/run_autonomous.py`, tests.
 
-**Task 7: Verify, docs, push** (S)
+**Task 5: Verify, docs, push** (S)
 - Acceptance: full suite green; docs updated; push.
 - Verify: pytest, git status.
 
 ## Checkpoints
 - A after Task 3.
-- G5 after Task 7 + human review.
+- G6 after Task 5 + human review.
 
 ## Risks
 | Risk | Mitigation |
 |---|---|
-| API cost | fake responder in tests; token cap; explicit approval for real calls. |
-| Non-deterministic model | record mismatch; temperature 0; pin model id. |
-| Hallucinated evidence | validate all evidence IDs against store. |
-| Out-of-bounds proposals | guardrails before acceptance. |
-| Secrets in repo | env-only config; scan before commit. |
+| Runaway API/solver cost | fake in tests; hard caps; no real call before approval. |
+| Silent retries | record every attempt; strikes persist. |
+| False best candidate | valid-only registry; documented metric; no promotion. |
+| Resume duplicates | M2 store semantics; state in campaign_state.json. |
