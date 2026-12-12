@@ -70,6 +70,7 @@ def run_autonomous(
     design_space: DesignSpace,
     config: BudgetConfig,
     force: bool = False,
+    generator: Callable[..., Any] | None = None,
 ) -> dict[str, Any]:
     """Run a budgeted autonomous campaign with injected proposer/evaluator."""
 
@@ -118,7 +119,7 @@ def run_autonomous(
             improving = False
         else:
             digest = geometry_hash(parsed)
-            generate_design(
+            (generator or generate_design)(
                 config_path=config_path,
                 output_dir=output_dir,
                 experiments_dir=root / "experiments",
