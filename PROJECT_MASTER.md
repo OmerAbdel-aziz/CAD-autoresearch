@@ -479,12 +479,11 @@ Still to write with M2/M3/M4 specs:
 - B0 regression 45/45 and geometry hash unchanged.
 - Rerun idempotency and resume verified.
 
-### Next — M5 specification
+### Next — M5 specification (written, awaiting approval)
 
-- Write `spec/SPEC-cad-autoresearch-M5.md`: LLM research agent that proposes
-  bounded parameter changes from experiment history, with evidence-backed
-  rationale, replay, and guardrails.
-- Resolve the model/provider and cost policy before M5 code.
+- `spec/SPEC-cad-autoresearch-M5.md` is written with the OpenCode API as model
+  gateway, bounded proposals from experiment history, replay, and guardrails.
+- Review and approve it before any M5 code or real API call.
 
 > SHIP is not yet relevant (local research tool). Use
 > `git-workflow-and-versioning` + `documentation-and-adrs` to keep history clean.
