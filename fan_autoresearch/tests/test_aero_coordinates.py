@@ -102,6 +102,7 @@ class TestRunAeroEvaluation(unittest.TestCase):
             written = json.loads((output / "aero_result.json").read_text(encoding="utf-8"))
             self.assertEqual(written["status"], "pass")
             self.assertEqual(written["provenance"]["name"], "xfoil-2d")
+            self.assertTrue((output / "aero_validation.json").is_file())
 
 
 if __name__ == "__main__":

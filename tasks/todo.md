@@ -24,7 +24,7 @@ Status: ready for implementation. Source: `tasks/plan.md`,
 
 ## Phase 3 — Validation and gate
 
-- [ ] Task 6: Validation cases and report (`aero/validation.py`)
+- [x] Task 6: Validation cases and report (`aero/validation.py`)
 - [ ] Task 7: Full verification, gate G3 evidence, documentation
 
 ### Gate G3

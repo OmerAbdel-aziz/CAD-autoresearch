@@ -12,6 +12,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from fan_autoresearch.aero.validation import write_aero_validation  # noqa: E402
 from fan_autoresearch.aero.xfoil_adapter import XfoilEvaluator  # noqa: E402
 from fan_autoresearch.aero.conditions import aoa_sweep, load_aero_conditions  # noqa: E402
 from fan_autoresearch.aero.coordinates import write_station_coordinates  # noqa: E402
@@ -65,6 +66,7 @@ def main(argv: list[str] | None = None) -> int:
                 "provenance": result.provenance,
             },
         )
+        write_aero_validation(config, result, output)
         summary["aero_status"] = result.status
     write_json_atomic(output / "summary.json", summary)
     print(json.dumps(summary, indent=2, sort_keys=True))
