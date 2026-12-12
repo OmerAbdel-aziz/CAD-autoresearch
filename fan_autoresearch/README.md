@@ -1,0 +1,240 @@
+# fan_autoresearch — parametric fan CAD foundation
+
+This package is the deterministic CAD foundation for a future autonomous fan
+design experiment loop. It is **separate from the existing airfoil self-noise
+classifier** and does not change the notebook, its data, or its model.
+
+## Milestone 1 status
+
+Milestone 1 generates and validates the baseline **B0**:
+
+```
+baseline_b0.json
+  -> validated parameters
+  -> NACA 4412 sections
+  -> 5-blade rotor + hub
+  -> 40 x 40 x 10 mm housing with a 38 mm duct
+  -> FreeCAD geometry + clearance validation
+  -> FCStd / STEP / STL / validation.json / preview.png
+```
+
+The classifier is **not** an aerodynamic evaluator. Nothing in this module
+claims that B0 is quiet, efficient, optimized, or manufacturable.
+
+## Existing project preservation
+
+- `airfoil_classification.ipynb` is untouched.
+- The classifier environment is not modified.
+- All new code lives under `fan_autoresearch/`.
+- Generated experiments never overwrite a non-empty directory without
+  `--force`, which archives the previous output first.
+
+## Environment
+
+FreeCAD is not assumed to be importable by the system Python. The recommended
+runtime is an isolated conda environment:
+
+```bash
+conda create -y -n fan-cad --override-channels -c conda-forge \
+  "freecad=1.1.3" "python=3.11" pytest numpy matplotlib
+```
+
+Check what is available:
+
+```bash
+python3 fan_autoresearch/scripts/check_environment.py
+```
+
+The conda environment's plain `python` does **not** import FreeCAD by default.
+Put the environment's `lib` directory on `PYTHONPATH`:
+
+```bash
+# Verified CAD environment on this machine; adjust if yours differs.
+FAN_CAD_ENV=/home/omer/miniconda3/envs/fan-cad
+export PYTHONPATH="$FAN_CAD_ENV/lib${PYTHONPATH:+:$PYTHONPATH}"
+
+"$FAN_CAD_ENV/bin/python" fan_autoresearch/scripts/check_environment.py
+```
+
+`freecadcmd` imports FreeCAD without the `PYTHONPATH` workaround and can run the
+generator, but it does not provide `pytest`:
+
+```bash
+"$FAN_CAD_ENV/bin/freecadcmd" fan_autoresearch/scripts/generate_baseline.py
+```
+
+The scripts add the repository root to `sys.path`, so they can be launched from
+the repository root or by absolute path.
+
+## Commands
+
+### Pure-Python dry run (no FreeCAD)
+
+```bash
+python3 fan_autoresearch/scripts/generate_baseline.py --dry-run
+```
+
+This validates the JSON, generates the airfoil sections, and prints station,
+envelope, clearance, thickness, and root-gap statistics. It does not create CAD
+files.
+
+### Generate B0
+
+```bash
+FAN_CAD_ENV=/home/omer/miniconda3/envs/fan-cad
+PYTHONPATH="$FAN_CAD_ENV/lib" \
+  "$FAN_CAD_ENV/bin/python" fan_autoresearch/scripts/generate_baseline.py \
+  --config fan_autoresearch/configs/baseline_b0.json
+```
+
+Default output:
+
+```
+fan_autoresearch/exports/B0/
+├── B0.FCStd
+├── B0.step
+├── B0.stl
+├── rotor.step
+├── housing.step
+├── validation.json
+├── experiment.json
+└── preview.png
+```
+
+The experiment record is also written to
+`fan_autoresearch/experiments/B0/experiment.json`.
+
+To regenerate and preserve the previous run:
+
+```bash
+FAN_CAD_ENV=/home/omer/miniconda3/envs/fan-cad
+PYTHONPATH="$FAN_CAD_ENV/lib" \
+  "$FAN_CAD_ENV/bin/python" fan_autoresearch/scripts/generate_baseline.py --force
+```
+
+The old export directory is renamed to `B0.backup.<UTC timestamp>`; nothing is
+deleted.
+
+### Inspect validation
+
+```bash
+FAN_CAD_ENV=/home/omer/miniconda3/envs/fan-cad
+PYTHONPATH="$FAN_CAD_ENV/lib" \
+  "$FAN_CAD_ENV/bin/python" fan_autoresearch/scripts/validate_baseline.py \
+  --report fan_autoresearch/exports/B0/validation.json
+```
+
+Add `--json` for the full report or `--failed-only` to focus on failures.
+
+### Tests
+
+```bash
+# Pure tests work with any Python 3.11+; CAD tests skip clearly.
+PYTHONPATH=. python3 -m unittest discover -s fan_autoresearch/tests -v
+
+# Full run with FreeCAD (75 tests, ~2.5 minutes on the reference machine):
+FAN_CAD_ENV=/home/omer/miniconda3/envs/fan-cad
+PYTHONPATH="$FAN_CAD_ENV/lib" \
+  "$FAN_CAD_ENV/bin/python" -m pytest fan_autoresearch/tests -v
+```
+
+A skipped CAD test means FreeCAD was **not executed**. It is not a pass.
+
+## Configuration
+
+`configs/baseline_b0.json` is the single source of truth. The loader validates:
+
+- required fields and JSON types;
+- finite numeric ranges;
+- NACA designation consistency;
+- frame, duct, rotor, and hub dimensional consistency;
+- blade count and station-count consistency;
+- linear interpolation of the five radial stations;
+- nominal tip clearance;
+- minimum designed section thickness;
+- root-section spacing and axial clearance.
+
+Invalid configurations raise `ConfigError` with field paths. The CAD generator
+reads values from the configuration; baseline values are not hardcoded in the
+geometry code.
+
+## Geometry conventions
+
+- Rotor axis: global **+Z**; rotor plane: **XY**.
+- Blade 0 starts at azimuth 0°; five blades are spaced 72°.
+- Each airfoil section is planar and tangent to its station cylinder.
+- Pitch is measured from the rotor plane:
+  - `e_c = cos(pitch) * e_t + sin(pitch) * e_z`
+  - `e_n = -sin(pitch) * e_t + cos(pitch) * e_z`
+  - pitch 0° = chord tangential; pitch 90° would be axial.
+- The airfoil is centered at 50% chord on the radial station line. This keeps
+  adjacent root sections from overlapping.
+- The five design stations run from r = 7 mm to r = 18 mm.
+- Each blade is extended 1.5 mm radially inward (to r = 5.5 mm) using the root
+  chord/pitch, guaranteeing a volumetric union with the r = 7 mm hub. The
+  exposed aerodynamic root remains r = 7 mm.
+- Hub: 7 mm radius, 8 mm axial height, centered on z = 0.
+- Housing: 40 x 40 x 10 mm box minus a 38 mm through-cylinder; no mounting
+  details.
+- NACA trailing edge is closed (`-0.1036` thickness coefficient).
+- 81 cosine-spaced samples per surface by default.
+
+### Important measured finding: nominal vs. envelope clearance
+
+The nominal **tip-station** clearance is exactly 1.0 mm
+(`19.0 - 18.0`). However, a planar section at r = 18 is tangent to the tip
+cylinder; chordwise offsets increase the actual cylindrical radius. The B0
+rotor envelope is approximately **18.186 mm** radius, so the actual envelope
+clearance is approximately **0.814 mm**. The rotor still fits inside the 38 mm
+duct. Both values are measured and reported; B0 is not silently altered.
+
+## Validation semantics
+
+`validation.json` contains explicit pass/fail checks and measurements:
+
+- configuration declarations;
+- rotor/housing BRep validity;
+- one connected rotor solid and one housing solid;
+- measured housing bounding box;
+- measured duct radius from cylindrical faces;
+- measured rotor envelope radius;
+- nominal and actual clearance;
+- rotor axial fit inside the housing depth;
+- rotor/housing boolean common volume;
+- minimum designed section thickness;
+- artifact existence, STEP header, STL triangle count, FCStd contents, PNG
+  signature.
+
+Blade thickness is the designed airfoil-section thickness measured from
+generated coordinates. It is not a full medial-axis thickness measurement of
+the 3D solid; this limitation is recorded in every report.
+
+## Exports
+
+| File | Meaning |
+|---|---|
+| `B0.FCStd` | Native FreeCAD document with separate Rotor and Housing objects |
+| `B0.step` | STEP containing rotor + housing |
+| `B0.stl` | Binary STL of the combined tessellation |
+| `rotor.step` | Rotor only |
+| `housing.step` | Housing only |
+| `validation.json` | Measured checks, values, limitations |
+| `experiment.json` | Experiment record with parameters, hash, status, decision |
+| `preview.png` | Matplotlib render of the actual FreeCAD tessellation |
+
+The preview is generated from the same shapes that are exported, not from the
+input JSON.
+
+## Known limitations
+
+- Geometry-only: no CFD, acoustics, thrust, efficiency, torque, or motor
+  simulation.
+- NACA 4412 is a baseline, not an optimized fan airfoil.
+- The actual envelope clearance is ~0.814 mm, not 1.0 mm, due to tip chord
+  sweep. The nominal 1.0 mm figure is at the tip station.
+- Blade thickness is section-based, not a full 3D medial-axis measurement.
+- The classifier's noise predictions are not valid evidence for new rotor
+  geometry.
+- The housing is intentionally simplified and is not manufacturing-ready.
+- FreeCAD export details can vary by version; the report records the version
+  used.
