@@ -1,87 +1,90 @@
-# Implementation Plan: Full-Fan CFD Evaluation (Milestone 4)
+# Implementation Plan: Intelligent Research Agent (Milestone 5)
 
-Source spec: `spec/SPEC-cad-autoresearch-M4.md` (approved 2026-12-12)
-Archived plans: `plan-M1.md`, `plan-M2.md`, `plan-M3.md`
+Source spec: `spec/SPEC-cad-autoresearch-M5.md` (approved 2026-12-12)
+Archived plans: `plan-M1.md` … `plan-M4.md`
 Status: ready for implementation
 
 ## Overview
 
-Build an OpenFOAM-backed full-fan evaluator using the M2 evaluator contract.
-Pure case generation and adapter logic come first, then the isolated conda
-environment, then runner integration and validation. Steady MRF first; no
-acoustics, ranking, LLM, or production dashboard.
+Build an OpenCode-API-backed research agent that proposes bounded parameter
+changes from experiment history. Pure schema/context/guardrail/replay logic comes
+first; the API client is isolated and never called by tests. M5 adds no
+autonomous loop.
 
 ## Architecture decisions
 
-- `fan-cfd` env: conda-forge `openfoam=2412`, Python 3.11; isolated.
-- Case pipeline: `blockMesh` → `snappyHexMesh` → `simpleFoam` with MRF.
-- Air: ρ=1.2 kg/m³, ν=1.5e-5 m²/s, incompressible/steady.
-- Fan curve sampled by inlet velocity; Δp and torque from solver outputs.
-- `OpenFoamEvaluator` returns `EvaluationResult`; M2 schema unchanged.
-- Failures preserved with logs; no fabricated values.
+- OpenCode API client reads endpoint/key/model from env; no secrets committed.
+- Proposal is a frozen dataclass + JSON schema; guardrails enforced before use.
+- History context comes from M2 store records only; no CAD binaries.
+- Replay records prompt/model/settings/response/hash; non-determinism recorded.
+- Fake responder used for all tests; real API call is a manual smoke check.
 
 ## Dependency graph
 
 ```
-conditions + case writer (Tasks 1–2)
-        │
-        ▼
-adapter with fake runner (Task 3)
-        │
-        ▼
-fan-cfd env + real smoke (Task 4)
-        │
-        ▼
-runner flag (Task 5) → validation (Task 6) → verify + push (Task 7)
+schema + config (Task 1)
+       │
+       ▼
+context builder (Task 2) ──► proposer + guardrails (Task 3)
+                                   │
+                                   ▼
+                     Checkpoint A → replay (Task 4)
+                                   │
+                                   ▼
+                     OpenCode client + CLI (Tasks 5–6)
+                                   │
+                                   ▼
+                     verify, docs, push (Task 7)
 ```
 
 ## Task list
 
-**Task 1: CFD conditions and config** (S)
-- Acceptance: operating points and air properties from config; deterministic.
-- Verify: `python3 -m unittest cad_autoresearch.tests.test_cfd_conditions -v`
-- Files: `cfd/conditions.py`, `configs/cfd_b0.json`, tests.
+**Task 1: Proposal schema and config** (S)
+- Acceptance: valid proposal accepted; out-of-bounds/unknown/evidence/decision fields rejected.
+- Verify: `python3 -m unittest cad_autoresearch.tests.test_agent_schema -v`
+- Files: `agent/schema.py`, `configs/agent_b0.json`, tests.
 
-**Task 2: Case writer** (M, depends on 1)
-- Acceptance: complete OpenFOAM case tree with hashes; no solver invoked.
-- Verify: `python3 -m unittest cad_autoresearch.tests.test_cfd_case -v`
-- Files: `cfd/case.py`, `scripts/run_cfd.py`, tests.
+**Task 2: History context builder** (S, depends on 1)
+- Acceptance: deterministic records; parameters/metrics/decisions/failures; no binaries.
+- Verify: `python3 -m unittest cad_autoresearch.tests.test_agent_context -v`
+- Files: `agent/context.py`, tests.
 
-**Task 3: Adapter with fake runner** (M, depends on 2)
-- Acceptance: protocol satisfied; parsed metrics/provenance/failures.
-- Verify: `python3 -m unittest cad_autoresearch.tests.test_cfd_adapter -v`
-- Files: `cfd/openfoam_adapter.py`, tests.
+**Task 3: Proposer with fake responder** (M, depends on 2)
+- Acceptance: satisfies proposer interface; guardrails; rejected proposals preserved.
+- Verify: `python3 -m unittest cad_autoresearch.tests.test_agent_proposer -v`
+- Files: `agent/proposer.py`, tests.
 
 ### Checkpoint A
-- Pure tests pass; `run_cfd.py --dry-run` deterministic.
+- Pure tests pass; no network calls.
 
-**Task 4: fan-cfd env and real smoke test** (M, depends on 3)
-- Acceptance: OpenFOAM available; one real case runs and skips cleanly if absent.
-- Verify: `conda run -n fan-cfd python -m unittest ...test_integration_openfoam -v`
-- Files: integration test, docs.
+**Task 4: Replay record/restore** (S, depends on 3)
+- Acceptance: replay equality or explicit non-determinism record.
+- Verify: `python3 -m unittest cad_autoresearch.tests.test_agent_replay -v`
+- Files: `agent/replay.py`, tests.
 
-**Task 5: Runner `--evaluator openfoam-cfd`** (S, depends on 3, 4)
-- Acceptance: selects adapter; M2 schema unchanged.
-- Verify: focused campaign test.
-- Files: `scripts/run_campaign.py`, `engine/campaign.py`, tests.
+**Task 5: OpenCode API client** (S, depends on 3)
+- Acceptance: env-configured client; no secrets in repo; manual smoke only.
+- Verify: import/config test; no test calls the API.
+- Files: `agent/opencode_client.py`, tests.
 
-**Task 6: Validation cases** (M, depends on 4, 5)
-- Acceptance: mesh independence, convergence, fan-law check or explicit limitation.
-- Verify: validation report + tests.
-- Files: `cfd/validation.py`, tests.
+**Task 6: `propose.py` CLI** (S, depends on 4, 5)
+- Acceptance: `--dry-run` deterministic; `--replay` works; real mode requires approval.
+- Verify: CLI smoke tests.
+- Files: `scripts/propose.py`, tests.
 
-**Task 7: Verify, gate G4, push** (S, depends on all)
-- Acceptance: full suite green; docs updated; push to origin.
-- Verify: full pytest, CLI dry runs, git status.
+**Task 7: Verify, docs, push** (S)
+- Acceptance: full suite green; docs updated; push.
+- Verify: pytest, git status.
 
 ## Checkpoints
 - A after Task 3.
-- G4 after Task 7 and human review.
+- G5 after Task 7 + human review.
 
 ## Risks
 | Risk | Mitigation |
 |---|---|
-| OpenFOAM conda build issues | Isolated env; source/container fallback documented. |
-| Meshing failure from STL | Validate surfaces first; preserve logs; no fabricated metrics. |
-| Solver cost | Cap per point; small test case only. |
-| Pitch/airflow convention | 2D/CFD limitation recorded; no fan-level overclaim. |
+| API cost | fake responder in tests; token cap; explicit approval for real calls. |
+| Non-deterministic model | record mismatch; temperature 0; pin model id. |
+| Hallucinated evidence | validate all evidence IDs against store. |
+| Out-of-bounds proposals | guardrails before acceptance. |
+| Secrets in repo | env-only config; scan before commit. |

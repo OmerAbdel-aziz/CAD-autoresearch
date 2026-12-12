@@ -1,34 +1,32 @@
-# Milestone 4 Task List
+# Milestone 5 Task List
 
 Status: ready for implementation. Source: `tasks/plan.md`,
-`spec/SPEC-cad-autoresearch-M4.md` (approved).
+`spec/SPEC-cad-autoresearch-M5.md` (approved).
 
-## Phase 1 — Pure CFD foundation
+## Phase 1 — Pure agent foundation
 
-- [x] Task 1: CFD conditions and config (`cfd/conditions.py`, `configs/cfd_b0.json`)
-- [x] Task 2: Case writer (`cfd/case.py`, `scripts/run_cfd.py`)
-- [x] Task 3: Adapter with fake runner (`cfd/openfoam_adapter.py`)
+- [ ] Task 1: Proposal schema and config (`agent/schema.py`, `configs/agent_b0.json`)
+- [ ] Task 2: History context builder (`agent/context.py`)
+- [ ] Task 3: Proposer with fake responder (`agent/proposer.py`)
 
 ### Checkpoint A
-- [x] Pure tests pass without OpenFOAM
-- [x] `run_cfd.py --dry-run` deterministic
+- [ ] Pure tests pass; no network calls
 
-## Phase 2 — Real solver and integration
+## Phase 2 — Replay and API
 
-- [x] Task 4: fan-cfd env and real smoke test
-- [x] Task 5: Runner `--evaluator openfoam-cfd`
+- [ ] Task 4: Replay record/restore (`agent/replay.py`)
+- [ ] Task 5: OpenCode API client (`agent/opencode_client.py`)
+- [ ] Task 6: `propose.py` CLI
 
 ### Checkpoint B
-- [x] Real OpenFOAM case runs or skips honestly
-- [x] M2 record schema unchanged
+- [ ] Replay works; CLI dry-run deterministic
 
-## Phase 3 — Validation and gate
+## Phase 3 — Verification
 
-- [x] Task 6: Validation cases (`cfd/validation.py`)
-- [x] Task 7: Full verification, docs, push
+- [ ] Task 7: Full verification, docs, push
 
-### Gate G4
-- [x] Full suite passes; B0/M2/M3 regressions green
-- [x] Limitations and no-overclaim verified
+### Gate G5
+- [ ] Full suite passes; M1–M4 regressions green
+- [ ] No real API call in tests; no secrets committed
 - [ ] Pushed to origin
-- [ ] Human review before M5
+- [ ] Human review before M6
