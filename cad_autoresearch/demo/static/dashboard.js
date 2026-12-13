@@ -96,15 +96,17 @@ function renderState(state) {
   verdict.textContent = card.decision || '—';
   verdict.className = card.decision === 'invalid' ? 'verdict invalid' : 'verdict';
   setText('evidence-status', card.status);
-  setText('evidence-hash', card.geometry_hash);
+  setText('evidence-hash', card.geometry_hash
+    ? `${card.geometry_hash.slice(0, 20)}…` : '—');
   const evaluator = card.evaluator || {};
   setText('evidence-evaluator', evaluator.name ? `${evaluator.name} v${evaluator.version || ''}` : '—');
   const metric = card.metric || {};
   setText('evidence-metric', metric.value === null || metric.value === undefined
-    ? '—' : `${metric.value} ${metric.unit || ''}`);
+    ? '—' : `${Number(metric.value).toFixed(4)} ${metric.unit || ''}`);
   const changes = Object.entries(card.parameter_changes || {});
   setText('evidence-change', changes.length
-    ? `${changes[0][0]} ${changes[0][1].from} → ${changes[0][1].to}` : '—');
+    ? `${changes[0][0]} ${Number(changes[0][1].from).toFixed(2)} → ${Number(changes[0][1].to).toFixed(2)}`
+    : '—');
   $('evidence-lineage').innerHTML = (state.lineage || [])
     .map((part, i) => `<span class="${i % 2 ? 'dim' : ''}">${part}</span>`)
     .join('<span class="dim">→</span>');
