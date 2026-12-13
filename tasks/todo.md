@@ -1,24 +1,24 @@
-# Milestone 6 Task List
+# Milestone 7 Task List
 
 Status: ready for implementation. Source: `tasks/plan.md`,
-`spec/SPEC-cad-autoresearch-M6.md` (approved).
+`spec/SPEC-cad-autoresearch-M7.md` (approved).
 
-## Phase 1 — Pure campaign logic
+## Phase 1 — Pure review logic
 
-- [x] Task 1: Budget accounting and config (`campaign/budgets.py`, `configs/campaign_b0.json`)
-- [x] Task 2: Best-candidate registry (`campaign/registry.py`)
-- [x] Task 3: Autonomous runner with fakes (`campaign/runner.py`)
+- [ ] Task 1: Baseline-vs-optimized comparison (`review/compare.py`, `configs/review_b0.json`)
+- [ ] Task 2: FDM printability screening (`review/fdm.py`)
+- [ ] Task 3: Human approval gate (`review/approval.py`)
 
 ### Checkpoint A
-- [x] Pure tests pass; no API/solver calls
+- [ ] Pure tests pass; no CAD export or approval written
 
-## Phase 2 — CLI and verification
+## Phase 2 — Dashboard and verification
 
-- [x] Task 4: `run_autonomous.py` CLI
-- [x] Task 5: Full verification, docs, push
+- [ ] Task 4: Production dashboard and CLI
+- [ ] Task 5: Full verification, docs, push
 
-### Gate G6
-- [x] Full suite passes; M1–M5 regressions green
-- [x] No real API/solver call in tests; no secrets committed
+### Gate G7
+- [ ] Full suite passes; M1–M6 regressions green
+- [ ] No fabricated results; no auto-promotion
 - [ ] Pushed to origin
-- [ ] Human review before M7
+- [ ] Human approval of final design

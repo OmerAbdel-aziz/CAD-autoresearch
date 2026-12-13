@@ -1,70 +1,66 @@
-# Implementation Plan: Autonomous Campaigns (Milestone 6)
+# Implementation Plan: Final Engineering Review (Milestone 7)
 
-Source spec: `spec/SPEC-cad-autoresearch-M6.md` (approved 2026-12-12)
-Archived plans: `plan-M1.md` … `plan-M5.md`
+Source spec: `spec/SPEC-cad-autoresearch-M7.md` (approved 2026-12-13)
+Archived plans: `plan-M1.md` … `plan-M6.md`
 Status: ready for implementation
 
 ## Overview
 
-Build the autonomous campaign loop, budget accounting, and best-candidate
-registry. All tests use a fake proposer and fake evaluator; no API or solver
-calls. M6 adds no dashboard code and never promotes a design.
+Build the final review: baseline-vs-optimized report, FDM printability screening,
+human approval gate, production dashboard, and final CAD export. Pure logic first;
+no new evaluators, no classifier, no auto-promotion.
 
 ## Architecture decisions
 
-- M5 `Proposer` and M2 `Evaluator` are injected interfaces.
-- M2 store records every attempt; state persists spent budget and strikes.
-- Stop on 10 candidates, 4 core-hours, or 3 consecutive strikes.
-- Registry ranks only valid candidates on a recorded evaluator metric.
-- `--dry-run` is the only executable path in tests.
+- FDM screening is geometric only; no FEA or strength claims.
+- Best candidate comes from M6 registry; final CAD exported only after approval.
+- Production dashboard reuses FastAPI pattern and serves real artifacts.
+- Approval record includes reviewer, rationale, hash, and timestamp.
 
 ## Dependency graph
 
 ```
-budgets (Task 1) ──┐
-registry (Task 2) ─┼─► runner (Task 3) ─► Checkpoint A
-config (Task 1)   ─┘        │
-                            ▼
-                  CLI (Task 4) ─► verify/docs/push (Task 5)
+compare (Task 1) ─┐
+fdm (Task 2) ─────┼─► approval (Task 3) ─► dashboard (Task 4) ─► verify/push (Task 5)
+config (Task 1)  ─┘
 ```
 
 ## Task list
 
-**Task 1: Budget accounting and config** (S)
-- Acceptance: 10-run / 4 core-hour / 3-strike rules; deterministic state.
-- Verify: `python3 -m unittest cad_autoresearch.tests.test_campaign_budgets -v`
-- Files: `campaign/budgets.py`, `configs/campaign_b0.json`, tests.
+**Task 1: Baseline-vs-optimized comparison** (S)
+- Acceptance: deterministic report; real records; missing data explicit; no geometry-only ranking.
+- Verify: `python3 -m unittest cad_autoresearch.tests.test_review_compare -v`
+- Files: `review/compare.py`, `configs/review_b0.json`, tests.
 
-**Task 2: Best-candidate registry** (S)
-- Acceptance: valid candidates only; documented metric; geometry-only limitation.
-- Verify: `python3 -m unittest cad_autoresearch.tests.test_campaign_registry -v`
-- Files: `campaign/registry.py`, tests.
+**Task 2: FDM printability screening** (S)
+- Acceptance: nozzle/layer/thin-tip checks; warnings/failures with measured values; no geometry edits.
+- Verify: `python3 -m unittest cad_autoresearch.tests.test_review_fdm -v`
+- Files: `review/fdm.py`, tests.
 
-**Task 3: Autonomous runner with fakes** (M, depends on 1–2)
-- Acceptance: full loop, failures preserved, strikes/budget stops, resume, no duplicates.
-- Verify: `python3 -m unittest cad_autoresearch.tests.test_campaign_runner -v`
-- Files: `campaign/runner.py`, tests.
+**Task 3: Human approval gate** (S, depends on 1)
+- Acceptance: valid candidate only; reviewer/rationale required; hash recorded; conflicts rejected.
+- Verify: `python3 -m unittest cad_autoresearch.tests.test_review_approval -v`
+- Files: `review/approval.py`, tests.
 
 ### Checkpoint A
-- Pure tests pass; no API/solver calls.
+- Pure tests pass; no CAD export or approval written.
 
-**Task 4: `run_autonomous.py` CLI** (S, depends on 3)
-- Acceptance: `--dry-run` deterministic; `--replay`/`--force` safe.
-- Verify: CLI smoke tests.
-- Files: `scripts/run_autonomous.py`, tests.
+**Task 4: Production dashboard and CLI** (M, depends on 1–3)
+- Acceptance: artifact endpoints, timeline, comparison link, approval status; dry-run CLI.
+- Verify: dashboard tests + `finalize_review.py --dry-run`.
+- Files: `review/final_dashboard.py`, scripts, tests.
 
 **Task 5: Verify, docs, push** (S)
 - Acceptance: full suite green; docs updated; push.
-- Verify: pytest, git status.
 
 ## Checkpoints
 - A after Task 3.
-- G6 after Task 5 + human review.
+- G7 after Task 5 + human approval (design acceptance remains human).
 
 ## Risks
 | Risk | Mitigation |
 |---|---|
-| Runaway API/solver cost | fake in tests; hard caps; no real call before approval. |
-| Silent retries | record every attempt; strikes persist. |
-| False best candidate | valid-only registry; documented metric; no promotion. |
-| Resume duplicates | M2 store semantics; state in campaign_state.json. |
+| Overclaiming FDM strength | geometric-only checks; explicit limitations. |
+| Auto-promotion | approval required; final exports only after approval. |
+| Missing metrics | marked missing, never fabricated. |
+| Thin tip section | reported as warning/failure, not edited. |
