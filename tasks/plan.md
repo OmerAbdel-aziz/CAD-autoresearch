@@ -3,7 +3,7 @@
 Source spec: `spec/SPEC-cad-autoresearch-demo-frontend.md` (approved 2026-12-13)
 Visual concept: `docs/demo-concept.html` (approved)
 Archived plans: `plan-M1.md` … `plan-M7.md`
-Status: ready for implementation
+Status: implemented — demo frontend complete 2026-12-13
 
 ## Overview
 

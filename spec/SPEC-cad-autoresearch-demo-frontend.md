@@ -1,6 +1,6 @@
 # Spec: Demo Frontend — Landing + Live Dashboard (V1)
 
-Status: proposed — awaiting human approval
+Status: implemented — demo frontend complete 2026-12-13
 Date: 2026-12-13
 Source intent: confirmed interview (leadership/investor demo)
 Code baseline: `cad_autoresearch` at `2ee2e8b`
@@ -235,6 +235,21 @@ add auth/cloud; change baseline geometry; hide failed experiments.
 8. No OpenCode API call, CFD run, classifier use, or fabricated value.
 9. Tests pass; demo service starts with one command.
 10. Approval remains `pending`; no auto-promotion.
+
+## Implementation outcome (2026-12-13)
+
+| Result | Evidence |
+|---|---|
+| Full suite | 236 passed, 1 skipped, 10 subtests (494.9 s) |
+| Landing page | concept explanation, 4-step loop, proof strip, CTA, full OpenCode-style footer |
+| Dashboard | evidence card + real STL 3D viewer with orbit/pan/zoom/reset/wireframe |
+| Live run | real geometry-only candidate; card and viewer reload from the new record |
+| Viewer source | Three.js r180 vendored locally with `three.core.js`; official `STLLoader`/`OrbitControls` patterns |
+| Bugs found | store query only searched two levels; missing `three.core.js`; both fixed |
+
+The demo is served with `cad_autoresearch/scripts/serve_demo.py` on one local
+port. No OpenCode API call, CFD run, classifier use, or fabricated value occurred
+during verification.
 
 ## 11. Out of scope (deferred)
 

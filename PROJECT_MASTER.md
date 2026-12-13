@@ -320,6 +320,15 @@ No real API/solver call occurred during M6 verification; final promotion remains
 M7 builds the human approval gate; approving an actual final design remains a
 human decision and has not occurred.
 
+### Demo frontend (verified 2026-12-13)
+
+| Piece | Status | Evidence |
+|---|---|---|
+| Landing page | ✅ | concept, loop, proof strip, CTA, OpenCode-style footer |
+| Dashboard | ✅ | evidence card + Three.js viewer loading the real candidate STL |
+| Live run | ✅ | geometry-only candidate updates card and viewer from the new record |
+| Full suite | ✅ | 236 passed, 1 skipped, 10 subtests (494.9 s) |
+
 ---
 
 ## 6. Known defects / debt (state after M7 close-out)
@@ -611,7 +620,7 @@ PYTHONPATH=/home/omer/miniconda3/envs/fan-cad/lib \
   /home/omer/miniconda3/envs/fan-cad/bin/python \
   cad_autoresearch/scripts/check_environment.py
 
-# 5. Full suite with FreeCAD + FastAPI + libxfoil + OpenFOAM (223 expected passes, ~7 min)
+# 5. Full suite with FreeCAD + FastAPI + libxfoil + OpenFOAM (236 expected passes, ~8 min)
 PYTHONPATH=/home/omer/miniconda3/envs/fan-cad/lib \
   /home/omer/miniconda3/envs/fan-cad/bin/python -m pytest cad_autoresearch/tests -v
 
@@ -645,6 +654,9 @@ python3 cad_autoresearch/scripts/propose.py --dry-run
 
 # 14. Autonomous campaign dry run (fakes, no API/solver):
 python3 cad_autoresearch/scripts/run_autonomous.py --campaign A2 --dry-run
+
+# 15. Demo frontend (landing + live dashboard with 3D STL viewer):
+python3 cad_autoresearch/scripts/serve_demo.py --port 8780
 ```
 
 ### Regenerate B0 safely (already done at close-out; future runs still need approval)
@@ -693,7 +705,9 @@ made. M6 adds the autonomous campaign loop with 10-run/4-core-hour/3-strike
 budgets, resumable state, preserved failures, and a valid-only best-candidate
 registry. M7 adds the final engineering review: baseline-vs-optimized report,
 FDM-prototype printability screening, a production dashboard for artifacts and
-process state, and an explicit human approval gate. The full suite passes 223
+process state, and an explicit human approval gate. A demo frontend adds a
+landing page and a live dashboard with an interactive 3D viewer for the real
+generated STL. The full suite passes 236
 tests. `cad_autoresearch` is the main/root project, with the earlier classifier
 preserved as a standalone component and never used as an evaluator. The roadmap
 is complete; the only remaining action is the **human decision** to approve or

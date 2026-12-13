@@ -19,9 +19,9 @@ Status: ready for implementation. Source: `tasks/plan.md`,
 
 ## Phase 3 — Verification
 
-- [ ] Task 6: Full verification, docs, push
+- [x] Task 6: Full verification, docs, push
 
 ### Demo-ready
-- [ ] Landing explains concept; dashboard shows real STL; live run works
-- [ ] OpenCode design system and full footer
+- [x] Landing explains concept; dashboard shows real STL; live run works
+- [x] OpenCode design system and full footer
 - [ ] Pushed to origin
