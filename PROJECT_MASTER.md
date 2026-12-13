@@ -398,6 +398,10 @@ cad_autoresearch/
   campaign/budgets.py                 ← campaign caps and stop rules
   campaign/registry.py                ← valid-only best-candidate registry
   campaign/runner.py                  ← autonomous loop orchestration
+  demo/api.py                         ← FastAPI facade for the demo surfaces
+  demo/state.py                       ← evidence card from real store records
+  demo/run_bridge.py                  ← background geometry-only demo run
+  demo/static/                        ← landing page + dashboard + 3D STL viewer
   engine/design_space.py              ← bounds, mutation, derived-field recomputation
   engine/evaluator.py                 ← evaluator protocol + geometry adapter
   engine/store.py                     ← v2 records, index, query, resume, archives

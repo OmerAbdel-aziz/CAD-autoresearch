@@ -194,6 +194,8 @@ The upgrade path, milestone by milestone:
   failures, stop rules, and a valid-only best-candidate registry.
 - **M7 — Final review:** baseline-vs-optimized report, FDM printability screening,
   a production live dashboard, and an explicit human approval gate.
+- **Demo frontend:** a landing page explaining the loop and a live dashboard with
+  an interactive 3D viewer for the actual generated CAD.
 
 The classifier was a standalone component built and tested on its own before
 the full system; it is not an evaluator of new geometry. The notebook, its data
