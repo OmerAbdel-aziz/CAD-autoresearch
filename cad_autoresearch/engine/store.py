@@ -160,7 +160,7 @@ def query(
     """Return version-2 records, optionally filtered by campaign or status."""
 
     records: list[dict[str, Any]] = []
-    for path in sorted(Path(root).glob("*/*/experiment.json")):
+    for path in sorted(Path(root).glob("**/experiment.json")):
         if any(".backup." in part for part in path.parts):
             continue
         try:

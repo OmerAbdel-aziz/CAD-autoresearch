@@ -123,6 +123,16 @@ class TestQueryResumeAndArchive(unittest.TestCase):
         self.assertEqual(experiment_id("C1", 12), "C1-012")
         self.assertEqual(experiment_id("C9", 7), "C9-007")
 
+    def test_query_finds_nested_experiments_directory(self):
+        register_record(
+            self.root / "experiments",
+            sample_record("C9-001", campaign="C9"),
+        )
+
+        found = query(self.root, campaign_id="C9")
+
+        self.assertEqual([r["experiment_id"] for r in found], ["C9-001"])
+
     def test_query_filters_by_campaign_and_status(self):
         register_record(self.root, sample_record("C1-001", "completed", "valid"))
         register_record(self.root, sample_record("C1-002", "failed", "invalid", "sha256:bbb"))
