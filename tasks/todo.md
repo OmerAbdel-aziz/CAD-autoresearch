@@ -14,8 +14,8 @@ Status: ready for implementation. Source: `tasks/plan.md`,
 
 ## Phase 2 — Surfaces
 
-- [ ] Task 4: Landing page (`demo/static/index.html`, `styles.css`, `landing.js`)
-- [ ] Task 5: Dashboard + real 3D STL viewer (`dashboard.html`, `dashboard.js`, vendor/)
+- [x] Task 4: Landing page (`demo/static/index.html`, `styles.css`)
+- [x] Task 5: Dashboard + real 3D STL viewer (`dashboard.html`, `dashboard.js`, vendor/)
 
 ## Phase 3 — Verification
 

@@ -100,6 +100,14 @@ def build_demo_state(root: str | Path, config: DemoConfig) -> dict[str, Any]:
             "stl": artifacts.get("stl"),
             "preview_png": artifacts.get("preview_png"),
         },
+        "events": [
+            {
+                "experiment_id": r["experiment_id"],
+                "decision": r.get("decision"),
+                "hypothesis": r.get("hypothesis", ""),
+            }
+            for r in records
+        ],
         "approval": _approval(root),
         "limitations": limitations or [
             "Values are recorded outputs, not physical validation."

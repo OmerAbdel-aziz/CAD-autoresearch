@@ -69,8 +69,22 @@ class TestDemoAPI(unittest.TestCase):
         self.assertTrue(self.bridge.started.wait(2))
 
     def test_both_surfaces_are_served(self):
-        self.assertEqual(self.client.get("/").status_code, 200)
-        self.assertEqual(self.client.get("/dashboard").status_code, 200)
+        landing = self.client.get("/")
+        dashboard = self.client.get("/dashboard")
+        self.assertEqual(landing.status_code, 200)
+        self.assertEqual(dashboard.status_code, 200)
+        self.assertIn("engineering system", landing.text)
+        self.assertIn("importmap", dashboard.text)
+        self.assertIn("three.module.js", dashboard.text)
+
+    def test_viewer_assets_are_vendored(self):
+        static = Path(__file__).resolve().parents[1] / "demo" / "static"
+        for name in ("three.module.js", "STLLoader.js", "OrbitControls.js"):
+            self.assertTrue((static / "vendor" / name).is_file(), name)
+        script = (static / "dashboard.js").read_text(encoding="utf-8")
+        self.assertIn("STLLoader", script)
+        self.assertIn("OrbitControls", script)
+        self.assertIn("wireframe", script)
 
 
 if __name__ == "__main__":
