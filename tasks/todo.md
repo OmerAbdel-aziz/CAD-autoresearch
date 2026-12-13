@@ -5,12 +5,12 @@ Status: ready for implementation. Source: `tasks/plan.md`,
 
 ## Phase 1 — Data and API
 
-- [ ] Task 1: Demo state and config (`demo/state.py`, `configs/demo_b0.json`)
-- [ ] Task 2: Demo FastAPI facade (`demo/api.py`)
-- [ ] Task 3: Run bridge (`demo/run_bridge.py`)
+- [x] Task 1: Demo state and config (`demo/state.py`, `configs/demo_b0.json`)
+- [x] Task 2: Demo FastAPI facade (`demo/api.py`)
+- [x] Task 3: Run bridge (`demo/run_bridge.py`)
 
 ### Checkpoint A
-- [ ] Pure tests pass; no browser/CAD/API calls
+- [x] Pure tests pass; no browser/CAD/API calls
 
 ## Phase 2 — Surfaces
 
