@@ -4,6 +4,7 @@ Status: proposed — awaiting human approval
 Date: 2026-12-13
 Source intent: confirmed interview (leadership/investor demo)
 Code baseline: `cad_autoresearch` at `2ee2e8b`
+Approved visual concept: `docs/demo-concept.html` (OpenCode-inspired, 2026-12-13)
 
 ## 1. Objective
 
@@ -23,8 +24,12 @@ Correct these now or approve them with the spec:
 
 1. Zero-build frontend: vanilla HTML/CSS/JS served by FastAPI static files. No
    React/Vite/npm toolchain — the demo must start with one Python command.
-2. Dark mission-control tone: dark canvas, restrained cyan/teal accent, green/red
-   status, monospace hashes, sharp typography. System fonts only (offline-safe).
+2. OpenCode-inspired visual system, approved 2026-12-13 via
+   `docs/demo-concept.html`: near-black `#0c0c0c`, surfaces `#161618`/`#1c1c1f`,
+   blue `#007aff`/`#4f8bff`, status green `#54d483`, warning `#f4b434`, danger
+   `#ed5a5a`; Inter for body and OpenMono for headings, labels, hashes, and the
+   footer. Square corners, hairline borders, no gradients. Fonts are embedded
+   locally from opencode.ai — offline-safe, no CDN.
 3. Curated opening state comes from **real** records in the store, arranged for
    the story; no invented values.
 4. The one live action is a **real geometry-only candidate run** (fast, real CAD,
@@ -136,11 +141,19 @@ filled with placeholders or invented numbers.
 
 ### Visual system
 
-- Background `#0B0D12`, panels `#141821`, border `#232A36`.
-- Accent cyan `#38BDF8`; valid green `#34D399`; invalid red `#F87171`.
-- Headings: system sans (Inter-like fallback); hashes/IDs: monospace.
-- 8px spacing grid, 14–16px base type, generous negative space.
-- 1440×900 target; responsive down to laptop 1280×800.
+- Palette: background `#0c0c0c`, surface `#161618`, elevated `#1c1c1f`,
+  border `#38383a`, text `#fafafa`, secondary `#c7c7cc`, muted `#8f8f94`.
+- Accent `#007aff` / dark-theme `#4f8bff`; valid `#54d483`; warning `#f4b434`;
+  danger `#ed5a5a`.
+- Type: Inter for body; OpenMono for headings, labels, hashes, nav indexes, and
+  footer. Headings are regular weight with tight letter-spacing, not bold.
+- Square corners (border-radius 0), 1px hairline borders, no shadows or
+  decorative gradients. One bright element: the evidence card verdict/hash.
+- Layout: left mono nav rail with `[01]`-style indexes; main content anchored
+  left; full-width footer with wordmark, bracketed nav columns, status bars,
+  theme control, and `© 2026 CAD-autoresearch`.
+- 8px spacing scale; 12–15px base type; 1440×900 target, responsive to 1280 and
+  mobile (rail collapses).
 
 ## 7. Code style
 
