@@ -1,4 +1,4 @@
-# Spec: Demo Frontend — CAD-autoresearch (V1)
+# Spec: Demo Frontend — Landing + Live Dashboard (V1)
 
 Status: proposed — awaiting human approval
 Date: 2026-12-13
@@ -8,12 +8,19 @@ Approved visual concept: `docs/demo-concept.html` (OpenCode-inspired, 2026-12-13
 
 ## 1. Objective
 
-Build a **demo-first frontend** whose first 10 seconds install one belief in a
-leadership/investor audience: **the engineering rigor is defensible**. The hero
-is one candidate evidence card — CAD preview, geometry hash, evaluator
-name/version, valid/invalid verdict, and parent lineage. The demo opens on a
-curated real-data state, then runs one candidate live so the card populates from
-the actual engine.
+Build a **demo-first frontend with two surfaces**:
+
+1. A **landing page** that explains the concept in plain language — the
+   autonomous experiment loop, why the evaluator is independent, and why results
+   are preserved — ending with a clear entry into the live dashboard.
+2. A **live dashboard** where the audience sees actual generated CAD in an
+   interactive 3D viewer: orbit, pan, zoom, and inspect the artifact they just
+   watched being produced. The evidence card remains the proof of rigor —
+   geometry hash, evaluator name/version, verdict, and lineage — and one live
+   candidate run populates it from the engine.
+
+The first 10 seconds of both surfaces must install the same belief in a
+leadership/investor audience: **the engineering rigor is defensible**.
 
 This is a presentation layer. It does not change evaluators, the experiment
 engine, or the classifier boundary.
@@ -35,12 +42,16 @@ Correct these now or approve them with the spec:
 4. The one live action is a **real geometry-only candidate run** (fast, real CAD,
    real validation) triggered through a demo API; no LLM/OpenCode API call and
    no slow CFD during the demo.
-5. The evidence card is the primary screen; process timeline and approval status
-   are secondary panels, not the first impression.
-6. CAD preview is the existing rendered PNG plus STEP/STL/FCStd downloads; no
-   in-browser WebGL 3D viewer in V1.
-7. The demo service runs locally on a single port; no auth, cloud, or database.
-8. Approval stays `pending` in the demo; the live action is a run, not a human
+5. The landing page explains the concept; the dashboard's evidence card and 3D
+   viewer are the primary screens. Process timeline and approval are secondary.
+6. The 3D viewer uses the **actual exported binary STL** from the candidate and
+   Three.js with OrbitControls, vendored locally (no CDN, no build step). STL is
+   used because STEP/FCStd are not browser-native mesh formats; no CAD editing,
+   no glTF conversion, and no engine export changes in V1.
+7. The viewer lets users orbit, pan, zoom, reset the view, and toggle wireframe;
+   it does not modify geometry or claim simulation accuracy.
+8. The demo service runs locally on a single port; no auth, cloud, or database.
+9. Approval stays `pending` in the demo; the live action is a run, not a human
    design approval.
 
 ## 3. Commands
@@ -53,10 +64,12 @@ python3 cad_autoresearch/scripts/serve_demo.py --port 8780
 PYTHONPATH=. python3 -m unittest cad_autoresearch.tests.test_demo_api -v
 
 # Demo operator script (manual, for the presenter):
-# 1. open http://127.0.0.1:8780
-# 2. wait for the evidence card to render
-# 3. click "Run candidate"
-# 4. watch states: proposal -> CAD -> evaluator -> recorded
+# 1. open http://127.0.0.1:8780            → landing page explaining the concept
+# 2. click "Open live dashboard"           → /dashboard
+# 3. orbit / zoom the real CAD STL in the 3D viewer
+# 4. click "Run candidate"
+# 5. watch states: proposal -> CAD -> evaluator -> recorded
+# 6. point at the new evidence card and reload the 3D viewer from its STL
 ```
 
 `serve_demo.py` must not call the OpenCode API or any CFD solver.
@@ -71,9 +84,12 @@ cad_autoresearch/
     state.py              # curated real state from store/registry (pure)
     run_bridge.py         # background bridge to M2 geometry-only runner
     static/
-      index.html
-      styles.css
-      app.js
+      index.html            # landing page
+      dashboard.html        # live dashboard shell
+      styles.css            # shared OpenCode-inspired design system
+      landing.js
+      dashboard.js          # evidence card, run flow, viewer controls
+      vendor/               # three.module.js, STLLoader.js, OrbitControls.js
   configs/demo_b0.json
   scripts/serve_demo.py
   tests/
@@ -94,7 +110,7 @@ cad_autoresearch/
   "decision": "valid",
   "status": "completed",
   "metric": {"name": "envelope_clearance_mm", "value": 0.8137, "unit": "mm"},
-  "artifacts": {"preview_png": "...", "step": "...", "validation_json": "..."},
+  "artifacts": {"preview_png": "...", "stl": "...", "step": "...", "validation_json": "..."},
   "parameter_changes": {"airfoil.max_camber": {"from": 0.04, "to": 0.02}}
 }
 ```
@@ -108,29 +124,50 @@ filled with placeholders or invented numbers.
 - `POST /api/demo/run` — start one real geometry-only candidate run in a background thread.
 - `GET /api/demo/status` — current run state: `idle | proposing | cad | evaluating | recorded | failed`.
 - `GET /api/demo/files/{experiment}/{name}` — serve preview PNG / STEP / STL / validation JSON.
-- `GET /` — the single-page frontend.
+- `GET /` — landing page explaining the concept, with one CTA: **Open live dashboard**.
+- `GET /dashboard` — live dashboard (evidence card + 3D viewer + run control).
+
+The 3D viewer loads `/api/demo/files/{experiment}/stl` directly with Three.js
+`STLLoader`; no conversion endpoint is required in V1.
 
 ## 6. Frontend design
 
-### First screen (10-second impression)
+### Landing page (`/`)
 
-- Full-viewport dark canvas.
-- Header: `CAD-autoresearch` + one-line subtitle: "Autonomous fan engineering research system".
-- Hero: one large evidence card, centered-left:
+- OpenCode-style top bar and left mono nav rail.
+- Hero headline: "An engineering system that shows its work." Supporting line in
+  plain language: a researcher changes controlled parameters, independent tools
+  evaluate the generated CAD, and every attempt is recorded — including failures.
+- Four-step loop diagram: propose → generate CAD → evaluate → record, each with
+  one sentence and a small monospace index.
+- Proof strip: independent evaluator, preserved failures, reproducible hash,
+  human-controlled final approval.
+- One primary CTA: **Open live dashboard**. No tables, no login.
+- Full OpenCode-inspired footer with wordmark, bracketed nav, status bars, theme
+  control, and copyright.
+
+### Dashboard first screen (`/dashboard`, 10-second impression)
+
+- Full-viewport dark canvas with the same nav rail and top bar.
+- Left: **interactive 3D viewer** showing the real candidate STL, with
+  orbit/pan/zoom, reset view, and wireframe toggle. The user can grab the generated
+  CAD artifact and play with it immediately.
+- Right: one large evidence card:
   - top row: `C1-001` + green `VALID` badge + `B0 → C1-001` lineage;
-  - large CAD preview thumbnail on the left;
-  - right column: geometry hash (monospace, shortened), evaluator name/version,
+  - geometry hash (monospace, shortened), evaluator name/version,
     measured value with unit, and one changed parameter;
   - footer: "Independent evaluator · Failures preserved · Reproducible hash".
-- Bottom-right: one primary button, **Run candidate**, with restrained glow.
-- No tables on the first screen.
+- Below the fold: process trail, approval status, and artifact downloads.
+- One primary button near the card: **Run candidate**. No tables above the fold.
 
 ### Live run interaction
 
 - Clicking **Run candidate** starts a real geometry-only candidate via the M2 runner.
 - Status chips animate through `proposing → CAD → evaluator → recorded`.
 - On completion, the card updates with the new real record: hash, verdict,
-  artifact links, and lineage. A subtle flash confirms the transition.
+  artifact links, and lineage. The 3D viewer reloads that candidate's actual STL
+  so the audience can grab and inspect the artifact they just watched produced.
+  A subtle flash confirms the transition.
 - Failures are shown in place with a reason; the card does not disappear.
 
 ### Secondary panels (below the fold)
@@ -167,8 +204,11 @@ dynamic state classes.
 - **State tests:** card payload built from real record fixtures; missing values marked.
 - **API tests:** `/api/demo/state`, `/api/demo/status`, file endpoint with TestClient.
 - **Run bridge tests:** fake runner; status transitions; failure preserved; no CAD in tests.
-- **Manual demo checklist:** first-screen render, Run candidate flow, artifact links.
-- No browser automation required for CI; browser check is a manual presenter step.
+- **Manual demo checklist:** landing page, dashboard render, STL viewer orbit/zoom,
+  Run candidate flow, viewer reload, artifact links.
+- **Viewer verification:** confirm the loaded mesh is the candidate's real STL
+  (vertex/triangle count from the file), not a placeholder. WebGL interaction is
+  a manual browser check; no browser automation or GPU dependency in CI.
 
 ## 9. Boundaries
 
@@ -183,19 +223,23 @@ add auth/cloud; change baseline geometry; hide failed experiments.
 
 ## 10. Success criteria
 
-1. First screen shows the evidence card within 10 seconds of opening the page.
-2. Card contains CAD preview, geometry hash, evaluator, verdict, and lineage from real records.
-3. "Run candidate" triggers a real geometry-only run and updates the card with a real record.
-4. Status transitions are visible and honest; failures show reasons.
-5. Dark mission-control visual tone; no tables above the fold.
-6. No OpenCode API call, CFD run, classifier use, or fabricated value.
-7. Tests pass; demo service starts with one command.
-8. Approval remains `pending`; no auto-promotion.
+1. Landing page explains the concept with one CTA into the dashboard.
+2. Dashboard shows the evidence card and an interactive 3D viewer within 10 seconds.
+3. The 3D viewer loads the candidate's real STL and supports orbit, pan, zoom,
+   reset, and wireframe without loading a placeholder mesh.
+4. Card contains geometry hash, evaluator, verdict, and lineage from real records.
+5. "Run candidate" triggers a real geometry-only run, updates the card, and
+   reloads the viewer with the new candidate's actual STL.
+6. Status transitions are visible and honest; failures show reasons.
+7. OpenCode-inspired visual system with full footer; no tables above the fold.
+8. No OpenCode API call, CFD run, classifier use, or fabricated value.
+9. Tests pass; demo service starts with one command.
+10. Approval remains `pending`; no auto-promotion.
 
 ## 11. Out of scope (deferred)
 
 - React/Vite rewrite or npm toolchain.
-- In-browser 3D viewer / WebGL.
+- STEP/FCstd parsing in the browser; CAD editing; glTF conversion; engine export changes.
 - CFD or XFOIL live during the demo.
 - Authentication, cloud deployment, multi-user state.
 - Production approval UI or final CAD export in the demo.
@@ -203,8 +247,8 @@ add auth/cloud; change baseline geometry; hide failed experiments.
 
 ## 12. Open questions
 
-1. Confirm zero-build vanilla frontend vs React/Vite (recommended: vanilla).
+1. Confirm zero-build vanilla frontend with locally vendored Three.js (recommended: yes).
 2. Confirm the live action uses geometry-only evaluation (recommended: yes, fast and real).
-3. Confirm system fonts only, no CDN (recommended: yes, offline-safe).
+3. Confirm viewer controls: orbit/pan/zoom/reset/wireframe only (recommended: yes).
 4. Should the demo backend start from `experiments/C1` real campaign data, or a
    dedicated curated fixture directory (recommended: real `experiments/C1`)?
