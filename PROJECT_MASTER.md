@@ -512,12 +512,11 @@ Still to write with M2/M3/M4 specs:
 - B0 regression 45/45 and geometry hash unchanged.
 - Rerun idempotency and resume verified.
 
-### Next — M7 specification
+### Next — M7 specification (written, awaiting approval)
 
-- Write `spec/SPEC-cad-autoresearch-M7.md`: final engineering review,
-  baseline-vs-optimized report, final CAD, structural/manufacturing assessment,
-  production live dashboard, and explicit human approval.
-- Resolve manufacturing process assumptions and dashboard scope before M7 code.
+- `spec/SPEC-cad-autoresearch-M7.md` is written with FDM-prototype screening,
+  baseline-vs-optimized report, production dashboard, and human approval gate.
+- Review and approve it before any M7 code or final export.
 
 > SHIP is not yet relevant (local research tool). Use
 > `git-workflow-and-versioning` + `documentation-and-adrs` to keep history clean.
