@@ -1,24 +1,27 @@
-# Milestone 7 Task List
+# Demo Frontend Task List
 
 Status: ready for implementation. Source: `tasks/plan.md`,
-`spec/SPEC-cad-autoresearch-M7.md` (approved).
+`spec/SPEC-cad-autoresearch-demo-frontend.md` (approved).
 
-## Phase 1 — Pure review logic
+## Phase 1 — Data and API
 
-- [x] Task 1: Baseline-vs-optimized comparison (`review/compare.py`, `configs/review_b0.json`)
-- [x] Task 2: FDM printability screening (`review/fdm.py`)
-- [x] Task 3: Human approval gate (`review/approval.py`)
+- [ ] Task 1: Demo state and config (`demo/state.py`, `configs/demo_b0.json`)
+- [ ] Task 2: Demo FastAPI facade (`demo/api.py`)
+- [ ] Task 3: Run bridge (`demo/run_bridge.py`)
 
 ### Checkpoint A
-- [x] Pure tests pass; no CAD export or approval written
+- [ ] Pure tests pass; no browser/CAD/API calls
 
-## Phase 2 — Dashboard and verification
+## Phase 2 — Surfaces
 
-- [x] Task 4: Production dashboard and CLI
-- [x] Task 5: Full verification, docs, push
+- [ ] Task 4: Landing page (`demo/static/index.html`, `styles.css`, `landing.js`)
+- [ ] Task 5: Dashboard + real 3D STL viewer (`dashboard.html`, `dashboard.js`, vendor/)
 
-### Gate G7
-- [x] Full suite passes; M1–M6 regressions green
-- [x] No fabricated results; no auto-promotion
+## Phase 3 — Verification
+
+- [ ] Task 6: Full verification, docs, push
+
+### Demo-ready
+- [ ] Landing explains concept; dashboard shows real STL; live run works
+- [ ] OpenCode design system and full footer
 - [ ] Pushed to origin
-- [ ] Human approval of final design

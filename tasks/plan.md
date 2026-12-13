@@ -1,66 +1,79 @@
-# Implementation Plan: Final Engineering Review (Milestone 7)
+# Implementation Plan: Demo Frontend — Landing + Live Dashboard
 
-Source spec: `spec/SPEC-cad-autoresearch-M7.md` (approved 2026-12-13)
-Archived plans: `plan-M1.md` … `plan-M6.md`
+Source spec: `spec/SPEC-cad-autoresearch-demo-frontend.md` (approved 2026-12-13)
+Visual concept: `docs/demo-concept.html` (approved)
+Archived plans: `plan-M1.md` … `plan-M7.md`
 Status: ready for implementation
 
 ## Overview
 
-Build the final review: baseline-vs-optimized report, FDM printability screening,
-human approval gate, production dashboard, and final CAD export. Pure logic first;
-no new evaluators, no classifier, no auto-promotion.
+Build a zero-build, OpenCode-styled demo frontend: a landing page explaining the
+concept and a live dashboard with an evidence card and an interactive 3D viewer
+loaded from the candidate's real STL. One live geometry-only run updates both the
+card and the viewer.
 
 ## Architecture decisions
 
-- FDM screening is geometric only; no FEA or strength claims.
-- Best candidate comes from M6 registry; final CAD exported only after approval.
-- Production dashboard reuses FastAPI pattern and serves real artifacts.
-- Approval record includes reviewer, rationale, hash, and timestamp.
+- Vanilla HTML/CSS/JS + FastAPI static files; no npm/build step.
+- Inter/OpenMono and Three.js modules vendored locally; no CDN at runtime.
+- Data is read from M2 store via a demo facade API; no fabricated values.
+- Live run uses M2 geometry-only runner in a background thread.
+- Three.js STLLoader + OrbitControls for orbit/pan/zoom/reset/wireframe.
 
 ## Dependency graph
 
 ```
-compare (Task 1) ─┐
-fdm (Task 2) ─────┼─► approval (Task 3) ─► dashboard (Task 4) ─► verify/push (Task 5)
-config (Task 1)  ─┘
+state/config (Task 1) ──► API (Task 2) ──► run bridge (Task 3)
+                                   │
+                                   ▼
+                    landing (Task 4) ──► dashboard + 3D viewer (Task 5)
+                                   │
+                                   ▼
+                    verify/docs/push (Task 6)
 ```
 
 ## Task list
 
-**Task 1: Baseline-vs-optimized comparison** (S)
-- Acceptance: deterministic report; real records; missing data explicit; no geometry-only ranking.
-- Verify: `python3 -m unittest cad_autoresearch.tests.test_review_compare -v`
-- Files: `review/compare.py`, `configs/review_b0.json`, tests.
+**Task 1: Demo state and config** (S)
+- Acceptance: evidence payload from real records; missing values marked; deterministic.
+- Verify: `python3 -m unittest cad_autoresearch.tests.test_demo_state -v`
+- Files: `demo/state.py`, `configs/demo_b0.json`, tests.
 
-**Task 2: FDM printability screening** (S)
-- Acceptance: nozzle/layer/thin-tip checks; warnings/failures with measured values; no geometry edits.
-- Verify: `python3 -m unittest cad_autoresearch.tests.test_review_fdm -v`
-- Files: `review/fdm.py`, tests.
+**Task 2: Demo FastAPI facade** (S, depends on 1)
+- Acceptance: `/api/demo/state`, `/status`, `/files/...`; no fake metrics.
+- Verify: `python3 -m unittest cad_autoresearch.tests.test_demo_api -v`
+- Files: `demo/api.py`, tests.
 
-**Task 3: Human approval gate** (S, depends on 1)
-- Acceptance: valid candidate only; reviewer/rationale required; hash recorded; conflicts rejected.
-- Verify: `python3 -m unittest cad_autoresearch.tests.test_review_approval -v`
-- Files: `review/approval.py`, tests.
+**Task 3: Run bridge** (S, depends on 1–2)
+- Acceptance: background real geometry-only run; status transitions; failure preserved.
+- Verify: fake-runner tests.
+- Files: `demo/run_bridge.py`, tests.
 
 ### Checkpoint A
-- Pure tests pass; no CAD export or approval written.
+- Pure tests pass; no browser/CAD/API calls.
 
-**Task 4: Production dashboard and CLI** (M, depends on 1–3)
-- Acceptance: artifact endpoints, timeline, comparison link, approval status; dry-run CLI.
-- Verify: dashboard tests + `finalize_review.py --dry-run`.
-- Files: `review/final_dashboard.py`, scripts, tests.
+**Task 4: Landing page** (S, depends on 2)
+- Acceptance: concept explanation, 4-step loop, proof strip, CTA, OpenCode footer.
+- Verify: static file smoke + manual browser review.
+- Files: `demo/static/index.html`, `styles.css`, `landing.js`.
 
-**Task 5: Verify, docs, push** (S)
-- Acceptance: full suite green; docs updated; push.
+**Task 5: Dashboard + 3D viewer** (M, depends on 2–4)
+- Acceptance: evidence card, live run flow, real STL loaded in Three.js viewer with orbit/pan/zoom/reset/wireframe; viewer reload on new record.
+- Verify: dashboard tests + manual browser review.
+- Files: `demo/static/dashboard.html`, `dashboard.js`, `demo/static/vendor/`, scripts.
+
+**Task 6: Verify, docs, push** (S)
+- Acceptance: full suite green; demo service starts with one command; docs updated.
+- Verify: pytest, git status.
 
 ## Checkpoints
 - A after Task 3.
-- G7 after Task 5 + human approval (design acceptance remains human).
+- Demo-ready after Task 5.
 
 ## Risks
 | Risk | Mitigation |
 |---|---|
-| Overclaiming FDM strength | geometric-only checks; explicit limitations. |
-| Auto-promotion | approval required; final exports only after approval. |
-| Missing metrics | marked missing, never fabricated. |
-| Thin tip section | reported as warning/failure, not edited. |
+| Three.js bare imports fail offline | vendor modules + import map; no CDN. |
+| STL viewer heavy | binary STL from existing exports; no conversion; cap pixel ratio. |
+| Demo run slow | geometry-only evaluator; no CFD/API. |
+| Fabricated evidence | read from store only; mark missing as "—". |
