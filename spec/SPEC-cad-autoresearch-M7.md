@@ -1,6 +1,6 @@
 # Spec: Final Engineering Review — Milestone 7 (V1)
 
-Status: proposed — awaiting human approval
+Status: implemented — M7 closed 2026-12-13
 Date: 2026-12-13
 Sources: `PROJECT_MASTER.md`, `tasks/PROJECT_PLAN.md`, M1–M6 specs
 Code baseline: `cad_autoresearch` at `03d1654`
@@ -173,6 +173,23 @@ overwrite baseline artifacts.
 6. Production dashboard shows artifacts, process timeline, and approval status.
 7. Full suite passes; no new evaluator, classifier use, or fabricated result.
 8. Human approval is recorded and reversible only by explicit supersession.
+
+## Implementation outcome (2026-12-13)
+
+M7 is implemented and verified. No new evaluator, classifier use, or CAD export
+occurred during verification.
+
+| Result | Evidence |
+|---|---|
+| Full suite | 223 passed, 1 skipped, 10 subtests (811.5 s) |
+| Comparison | deterministic baseline-vs-best report; missing metrics explicit |
+| FDM screening | thin tip reported as failure; no geometry edits; no strength claim |
+| Approval | valid candidate, reviewer, rationale, hash, conflicts/supersession enforced |
+| Dashboard | final report/approval endpoints, artifact access, main page |
+| CLI | `finalize_review.py --dry-run` deterministic; no final export written |
+
+Final design promotion still requires the explicit human approval record; this
+milestone builds the gate but does not approve a design.
 
 ## 11. Out of scope (deferred)
 

@@ -15,10 +15,10 @@ Status: ready for implementation. Source: `tasks/plan.md`,
 ## Phase 2 — Dashboard and verification
 
 - [x] Task 4: Production dashboard and CLI
-- [ ] Task 5: Full verification, docs, push
+- [x] Task 5: Full verification, docs, push
 
 ### Gate G7
-- [ ] Full suite passes; M1–M6 regressions green
-- [ ] No fabricated results; no auto-promotion
+- [x] Full suite passes; M1–M6 regressions green
+- [x] No fabricated results; no auto-promotion
 - [ ] Pushed to origin
 - [ ] Human approval of final design

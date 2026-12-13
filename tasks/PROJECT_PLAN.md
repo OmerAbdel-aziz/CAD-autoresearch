@@ -135,7 +135,7 @@ Decisions intentionally deferred to milestone specs:
 | M4A (conditional) | Acoustic evaluation | Not started; scope decision pending | G4A |
 | M5 | Intelligent research agent | Complete (2026-12-12) | G5 |
 | M6 | Autonomous optimization campaigns | Complete (2026-12-12) | G6 |
-| M7 | Final engineering review and human approval | Not started | G7 |
+| M7 | Final engineering review and human approval | Complete (2026-12-13) | G7 |
 
 ### M0 — M1 close-out (complete)
 
@@ -466,7 +466,7 @@ Cross-cutting dependencies:
 | M4A (conditional) | 6–12 | Acoustic method maturity; measurement is separate |
 | M5 | 4–6 (actual) | Proposal schema, guardrails, replay, OpenCode client |
 | M6 | 4–6 (actual) | Budgets, registry, autonomous runner, CLI |
-| M7 | 2–3 | Review, final CAD, sign-off |
+| M7 | 2–3 (actual) | Comparison, FDM screening, approval, dashboard |
 | **Total (without M4A)** | **26–39** | |
 
 These are planning ranges, not commitments. Recalibrate after M2 and M3, when
@@ -525,13 +525,9 @@ Later gates:
 
 ## 11. Immediate next actions
 
-M6 is complete and G6 is passed. The next actions are:
-
-1. **Resolve M7 manufacturing assumptions and dashboard scope.**
-2. **Write `spec/SPEC-cad-autoresearch-M7.md`** — final engineering review,
-   baseline-vs-optimized report, final CAD, structural/manufacturing assessment,
-   production dashboard, and human approval.
-3. **Plan and build M7** only after its spec is approved.
+M7 is complete and the implementation roadmap is finished. The only remaining
+action is the **human decision** to approve or reject a final design using the
+approval gate; no further milestone is planned.
 
 The production live dashboard remains in the M7 spec (D18); the M2 prototype is
 its API foundation.

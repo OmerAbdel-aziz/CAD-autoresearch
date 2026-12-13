@@ -192,8 +192,8 @@ The upgrade path, milestone by milestone:
   experiment history with evidence, replay, guardrails, and no autonomous loop.
 - **M6 — Autonomous campaigns:** budgeted, resumable loop with preserved
   failures, stop rules, and a valid-only best-candidate registry.
-- **M7 (planned):** final engineering review with human approval and a
-  production live dashboard.
+- **M7 — Final review:** baseline-vs-optimized report, FDM printability screening,
+  a production live dashboard, and an explicit human approval gate.
 
 The classifier was a standalone component built and tested on its own before
 the full system; it is not an evaluator of new geometry. The notebook, its data

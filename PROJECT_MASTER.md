@@ -174,7 +174,7 @@ D1 (2026-12-12): top-level airfoil parameters are authoritative and continuous;
 | **M4A** (conditional) | Acoustic evaluation | Aeroacoustic simulation or physical measurement — **never the classifier**; scope decision pending | Not started |
 | **M5** | Intelligent research agent | LLM hypotheses using history, trade-off reasoning, evidence-backed proposals | **Complete and closed (2026-12-12)** |
 | **M6** | Autonomous optimization campaigns | Full loop, best-candidate maintenance, failure recovery, budgets/stopping rules | **Complete and closed (2026-12-12)** |
-| **M7** | Final engineering review | Baseline-vs-optimized report, final CAD, structural/manufacturing review, **human approval** | Not started |
+| **M7** | Final engineering review | Baseline-vs-optimized report, final CAD, structural/manufacturing review, **human approval** | **Complete and closed (2026-12-13)** |
 
 > **Planning gap:** the evaluation ladder below lists acoustic evaluation as
 > level 4, but the original milestone roadmap did not assign it to a milestone.
@@ -307,9 +307,22 @@ No real API call was made; endpoint/model, token cap, and temperature remain ope
 
 No real API/solver call occurred during M6 verification; final promotion remains M7.
 
+### Milestone 7 (verified 2026-12-13)
+
+| Piece | Status | Evidence |
+|---|---|---|
+| Comparison | ✅ | deterministic baseline-vs-best report; missing metrics explicit |
+| FDM screening | ✅ | thin tip reported as failure; no geometry edits; no strength claim |
+| Approval | ✅ | valid candidate, reviewer, rationale, hash, supersession enforced |
+| Dashboard | ✅ | report/approval endpoints, artifact access, main page |
+| Full suite | ✅ | 223 passed, 1 skipped, 10 subtests (811.5 s) |
+
+M7 builds the human approval gate; approving an actual final design remains a
+human decision and has not occurred.
+
 ---
 
-## 6. Known defects / debt (state after M6 close-out)
+## 6. Known defects / debt (state after M7 close-out)
 
 Resolved at close-out (2026-12-12):
 
@@ -512,11 +525,11 @@ Still to write with M2/M3/M4 specs:
 - B0 regression 45/45 and geometry hash unchanged.
 - Rerun idempotency and resume verified.
 
-### Next — M7 specification (written, awaiting approval)
+### Roadmap status
 
-- `spec/SPEC-cad-autoresearch-M7.md` is written with FDM-prototype screening,
-  baseline-vs-optimized report, production dashboard, and human approval gate.
-- Review and approve it before any M7 code or final export.
+M1–M7 are implemented. The only remaining action is the **human decision** to
+approve (or reject) a final design using the M7 approval gate; no further
+milestone is planned in this roadmap.
 
 > SHIP is not yet relevant (local research tool). Use
 > `git-workflow-and-versioning` + `documentation-and-adrs` to keep history clean.
@@ -594,7 +607,7 @@ PYTHONPATH=/home/omer/miniconda3/envs/fan-cad/lib \
   /home/omer/miniconda3/envs/fan-cad/bin/python \
   cad_autoresearch/scripts/check_environment.py
 
-# 5. Full suite with FreeCAD + FastAPI + libxfoil + OpenFOAM (208 expected passes, ~7 min)
+# 5. Full suite with FreeCAD + FastAPI + libxfoil + OpenFOAM (223 expected passes, ~7 min)
 PYTHONPATH=/home/omer/miniconda3/envs/fan-cad/lib \
   /home/omer/miniconda3/envs/fan-cad/bin/python -m pytest cad_autoresearch/tests -v
 
@@ -674,9 +687,10 @@ API-backed research agent with bounded proposals from experiment history,
 guardrails, replay, and a fake responder for all tests — no real API call was
 made. M6 adds the autonomous campaign loop with 10-run/4-core-hour/3-strike
 budgets, resumable state, preserved failures, and a valid-only best-candidate
-registry. The full suite passes 208 tests. `cad_autoresearch` is the main/root
-project, with the earlier classifier preserved as a standalone component and
-never used as an evaluator. The correct next move is to **write the M7 spec**
-(final review, baseline-vs-optimized report, structural/manufacturing review,
-production dashboard, human approval) — using DEFINE→PLAN→BUILD, **not** jumping
-into code.
+registry. M7 adds the final engineering review: baseline-vs-optimized report,
+FDM-prototype printability screening, a production dashboard for artifacts and
+process state, and an explicit human approval gate. The full suite passes 223
+tests. `cad_autoresearch` is the main/root project, with the earlier classifier
+preserved as a standalone component and never used as an evaluator. The roadmap
+is complete; the only remaining action is the **human decision** to approve or
+reject a final design using the M7 gate.
