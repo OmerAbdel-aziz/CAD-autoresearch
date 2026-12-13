@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from ..campaign.registry import Registry
-from ..engine.store import query, read_record
+from ..engine.store import query
 
 
 @dataclass(frozen=True)
@@ -36,7 +36,9 @@ def load_review_config(path: str | Path) -> ReviewConfig:
 
 def _baseline(root: Path, baseline_id: str) -> dict[str, Any]:
     try:
-        record = read_record(root, baseline_id, baseline_id)
+        record = json.loads(
+            (root / "experiments" / baseline_id / "experiment.json").read_text(encoding="utf-8")
+        )
     except (FileNotFoundError, OSError, json.JSONDecodeError):
         return {
             "experiment_id": baseline_id,
