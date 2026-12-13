@@ -5,12 +5,12 @@ Status: ready for implementation. Source: `tasks/plan.md`,
 
 ## Phase 1 — Pure review logic
 
-- [ ] Task 1: Baseline-vs-optimized comparison (`review/compare.py`, `configs/review_b0.json`)
-- [ ] Task 2: FDM printability screening (`review/fdm.py`)
-- [ ] Task 3: Human approval gate (`review/approval.py`)
+- [x] Task 1: Baseline-vs-optimized comparison (`review/compare.py`, `configs/review_b0.json`)
+- [x] Task 2: FDM printability screening (`review/fdm.py`)
+- [x] Task 3: Human approval gate (`review/approval.py`)
 
 ### Checkpoint A
-- [ ] Pure tests pass; no CAD export or approval written
+- [x] Pure tests pass; no CAD export or approval written
 
 ## Phase 2 — Dashboard and verification
 
