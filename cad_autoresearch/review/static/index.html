@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CAD-autoresearch — Final Review</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 1000px; margin: 0 auto; padding: 1.5rem; }
+    h1 { margin-bottom: 0.2rem; }
+    pre { background: #f4f4f5; padding: 1rem; overflow: auto; border-radius: 4px; }
+    .muted { color: #52525b; }
+  </style>
+</head>
+<body>
+  <h1>CAD-autoresearch</h1>
+  <p class="muted">Final engineering review — baseline vs optimized, FDM screening, and human approval status.</p>
+  <h2>Approval</h2>
+  <pre id="approval">Loading…</pre>
+  <h2>Comparison report</h2>
+  <pre id="report">Loading…</pre>
+  <script>
+    async function load() {
+      for (const [id, url] of [["approval", "/api/approval"], ["report", "/api/report"]]) {
+        try {
+          const response = await fetch(url);
+          const data = await response.json();
+          document.getElementById(id).textContent = JSON.stringify(data, null, 2);
+        } catch (error) {
+          document.getElementById(id).textContent = String(error);
+        }
+      }
+    }
+    load();
+    setInterval(load, 5000);
+  </script>
+</body>
+</html>

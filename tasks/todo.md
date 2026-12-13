@@ -14,7 +14,7 @@ Status: ready for implementation. Source: `tasks/plan.md`,
 
 ## Phase 2 — Dashboard and verification
 
-- [ ] Task 4: Production dashboard and CLI
+- [x] Task 4: Production dashboard and CLI
 - [ ] Task 5: Full verification, docs, push
 
 ### Gate G7
